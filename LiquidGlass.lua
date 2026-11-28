@@ -479,6 +479,55 @@ function Assets.resolve(src, onAsync)
 end
 
 local remoteCache = {}
+-- image bytes: returns "png" / "jpg" when the data really is one, else nil
+local function imageKind(data)
+	if type(data) ~= "string" or #data < 12 then
+		return nil
+	end
+	local b1, b2, b3, b4 = string.byte(data, 1, 4)
+	if b1 == 0x89 and b2 == 0x50 and b3 == 0x4E and b4 == 0x47 then
+		return "png"
+	end
+	if b1 == 0xFF and b2 == 0xD8 then
+		return "jpg"
+	end
+	return nil
+end
+
+-- width and height of a png or jpg file on disk (nil when unknown)
+function Assets.imageSize(path)
+	if typeof(readfile) ~= "function" or type(path) ~= "string" then
+		return nil
+	end
+	local ok, d = pcall(readfile, path)
+	if not ok or type(d) ~= "string" or #d < 30 then
+		return nil
+	end
+	local byte = string.byte
+	if byte(d, 1) == 0x89 and byte(d, 2) == 0x50 then
+		local w = byte(d, 17) * 16777216 + byte(d, 18) * 65536 + byte(d, 19) * 256 + byte(d, 20)
+		local h = byte(d, 21) * 16777216 + byte(d, 22) * 65536 + byte(d, 23) * 256 + byte(d, 24)
+		return w, h
+	end
+	if byte(d, 1) == 0xFF and byte(d, 2) == 0xD8 then
+		local i = 3
+		while i < #d - 9 do
+			if byte(d, i) == 0xFF then
+				local m = byte(d, i + 1)
+				if m >= 0xC0 and m <= 0xCF and m ~= 0xC4 and m ~= 0xC8 and m ~= 0xCC then
+					local h = byte(d, i + 5) * 256 + byte(d, i + 6)
+					local w = byte(d, i + 7) * 256 + byte(d, i + 8)
+					return w, h
+				end
+				i = i + 2 + (byte(d, i + 2) * 256 + byte(d, i + 3))
+			else
+				i = i + 1
+			end
+		end
+	end
+	return nil
+end
+
 function Assets.remote(url, onAsync)
 	local cached = remoteCache[url]
 	if type(cached) == "table" then
@@ -490,32 +539,56 @@ function Assets.remote(url, onAsync)
 	if cached == nil then
 		remoteCache[url] = { waiting = { onAsync } }
 		task.spawn(function()
-			local ext = url:lower():match("%.(%a%a%a%a?)[%?#]?") or "png"
-			if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" then
-				ext = "png"
+			local base = ROOT .. "/cache/" .. Util.hash(url)
+			local result = false
+
+			-- reuse a cached file only if it still holds a real png/jpg and loads
+			for _, ext in ipairs({ "png", "jpg" }) do
+				local p = base .. "." .. ext
+				if isfile(p) and typeof(readfile) == "function" then
+					local okR, data = pcall(readfile, p)
+					if okR and imageKind(data) == ext then
+						local okA, id = pcall(customAsset, p)
+						if okA and id then
+							result = { Image = id, Path = p }
+							break
+						end
+					end
+				end
 			end
-			local path = ROOT .. "/cache/" .. Util.hash(url) .. "." .. ext
-			local ok, res = pcall(function()
-				if not isfile(path) then
-					local body
+
+			-- otherwise download it fresh
+			if not result then
+				local okD, body = pcall(function()
 					local req = (syn and syn.request) or (http and http.request) or http_request or request
+					local data
 					if req then
 						local r = req({ Url = url, Method = "GET" })
-						body = r and (r.Body or r.body)
+						data = r and (r.Body or r.body)
 					end
-					if not body or #body == 0 then
-						body = game:HttpGet(url)
+					if not data or #data == 0 then
+						data = game:HttpGet(url)
 					end
+					return data
+				end)
+				local kind = okD and imageKind(body)
+				if kind then
 					Assets.folder(ROOT .. "/cache")
-					writefile(path, body)
+					local p = base .. "." .. kind
+					pcall(writefile, p, body)
+					local okA, id = pcall(customAsset, p)
+					if okA and id then
+						result = { Image = id, Path = p }
+					end
+				else
+					warn("[LiquidGlass] image is not a png or jpg: " .. url)
 				end
-				return customAsset(path)
-			end)
+			end
+
 			local waiting = remoteCache[url].waiting
-			local result = ok and res and { Image = res } or false
 			remoteCache[url] = result
 			for _, cb in ipairs(waiting) do
-				if cb and result then
+				if cb then
 					task.spawn(cb, result)
 				end
 			end
@@ -1564,7 +1637,7 @@ local screenBlur
 function Blur.refreshScreen()
 	local wanted = Library.Settings.Blur and not Library.Unloaded
 	if wanted then
-		wanted = false
+		wanted = Library._keySystem ~= nil and not Library._keySystem.Closed
 		for _, w in ipairs(Library.Windows) do
 			if w.Visible and not w.Minimized and not w.Destroyed then
 				wanted = true
@@ -7320,12 +7393,15 @@ end
 
 ---------------------------------------------------------------------------
 -- Key system: a glass card with an image, icon, title, description, a key
--- input, Get key (grey) and Continue (red). Keys are checked with the JNKIE
--- public SDK (https://docs.jnkie.com/roblox-sdk/public-sdk).
+-- input, Get key (grey) and Continue (red). The card sizes itself from the
+-- image (16:9 gets a wider card, portrait a narrower one). While it is open
+-- the screen blurs; on success the blur fades out, then OnVerified runs.
+-- Keys are checked with the JNKIE public SDK
+-- (https://docs.jnkie.com/roblox-sdk/public-sdk).
 --
 -- o: Title, Subtitle, Description, Icon, Image (any URL, rbxassetid, or icon
---    name), Width, Height, Placeholder,
---    Service, Identifier, Provider, ScriptId  (from your JNKIE dashboard)
+--    name), Height, Width (optional, overrides auto width), Placeholder,
+--    Service, Identifier, Provider, ScriptId,
 --    OnVerified(result, key), OnGetKey(link), OnClose()
 ---------------------------------------------------------------------------
 function Library:CreateKeySystem(o)
@@ -7334,201 +7410,18 @@ function Library:CreateKeySystem(o)
 	local LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec nunc leo, molestie nec ex non, finibus finibus nibh. Praesent nec ante sit amet augue sodales fringilla eget id ipsum. Sed egestas sit amet neque quis cursus. Aenean nisi ante, condimentum ut tincidunt quis, venenatis nec mauris."
 	local RED = Color3.fromRGB(255, 69, 58)
 	local GREEN = Color3.fromRGB(48, 209, 88)
+	local PAD = 14
+	local TEXT_W = 330
+	local H = o.Height or 390
 
 	local prev = Library._keySystem
 	if prev and not prev.Closed then
 		prev.Close(true)
 	end
 
-	local ks = { Closed = false, Busy = false }
+	local ks = { Closed = false, Busy = false, Built = false }
 	Library._keySystem = ks
-
-	local W, H = o.Width or 620, o.Height or 390
-	local PAD = 14
-	local imgW = math.floor(W * 0.37)
-	local colX = imgW + PAD * 2
-	local colW = W - colX - PAD
-	local headH = 44
-	local footH = 46
-	local footY = H - PAD - footH
-	local fieldY = footY - 52
-	local statusY = fieldY - 20
-
-	-- backdrop + card, same look as dialogs
-	local shade = new("TextButton", { Name = "KeyShade", Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = nextZ(), Parent = Library.Gui })
-	Theme.bind(shade, { BackgroundColor3 = "Overlay" })
-	tween(shade, 0.3, { BackgroundTransparency = Theme.current.OverlayT })
-
-	local card = Glass.new({ Kind = "Surface", Name = "KeySystem", Parent = Library.Gui, Radius = S.DialogRadius, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(W, H), ZIndex = nextZ() })
-	card.Root.Active = true
-
-	local function center()
-		local s = Library.ScaleObject.Scale
-		local vs = camera.ViewportSize / s
-		card.Root.Position = UDim2.fromOffset(vs.X / 2, vs.Y / 2)
-	end
-	center()
-	local followConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(center)
-
-	-- open: card, blur and content come in on the same frame
-	card.Scale.Scale = 1.12
-	Glass.surfaceFade(card, false, 0)
-	Glass.surfaceFade(card, true, 0.25)
-	tween(card.Scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
-	card.BlurRegion:SetTarget(1, 14)
-	Motion.groupFade(card.Content, 1, 0, 0.25)
-	Sound.play("popup")
-
-	-- image (any URL / rbxassetid / icon name)
-	local panel = new("Frame", { Name = "Art", BackgroundColor3 = Color3.fromRGB(20, 20, 22), BorderSizePixel = 0, Position = UDim2.fromOffset(PAD, PAD), Size = UDim2.fromOffset(imgW, H - PAD * 2), ZIndex = 5, Parent = card.Content }, { Util.corner(22) })
-	local img = new("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ZIndex = 6, Parent = panel }, { Util.corner(22) })
-	if o.Image then
-		Assets.apply(img, o.Image)
-	end
-
-	-- header: icon, title, subtitle, close
-	Glass.icon({ Parent = card.Content, Icon = o.Icon or "key", Size = 24, Color = "Danger", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(colX, PAD + 16), ZIndex = 7 })
-	Glass.text({ Parent = card.Content, Text = o.Title or "Key System", Weight = Enum.FontWeight.SemiBold, TextSize = 20, Position = UDim2.fromOffset(colX + 34, PAD + 4), Size = UDim2.fromOffset(colW - 78, 22), ZIndex = 7, Truncate = true })
-	Glass.text({ Parent = card.Content, Text = o.Subtitle or "", Level = 2, TextSize = 13, Position = UDim2.fromOffset(colX + 34, PAD + 26), Size = UDim2.fromOffset(colW - 78, 16), ZIndex = 7, Truncate = true })
-	Glass.iconButton({ Parent = card.Content, Icon = "close", Size = 34, IconSize = 12, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -PAD, 0, PAD), ZIndex = 8, Callback = function()
-		ks.Close()
-	end })
-
-	-- description (scrolls if long)
-	local descTop = PAD + headH + 6
-	local descH = statusY - descTop - 6
-	local scroll = new("ScrollingFrame", { Name = "Description", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(colX, descTop), Size = UDim2.fromOffset(colW, descH), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 7, Parent = card.Content })
-	Glass.text({ Parent = scroll, Text = o.Description or LOREM, Level = 2, TextSize = 14, Wrap = true, YAlign = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -6, 0, 0), ZIndex = 7 })
-
-	-- status line (errors / success)
-	local statusLabel = Glass.text({ Parent = card.Content, Text = "", Level = 2, TextSize = 12, Position = UDim2.fromOffset(colX, statusY), Size = UDim2.fromOffset(colW, 16), ZIndex = 8, Truncate = true })
-
-	-- key input: glass field, darker fill
-	local field = Glass.field(card.Content, { Placeholder = o.Placeholder or "Enter a key...", Height = 44, Position = UDim2.fromOffset(colX, fieldY), Size = UDim2.fromOffset(colW, 44), ZIndex = 8 })
-	field.Fill.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
-	field.Fill.BackgroundTransparency = 0.25
-
-	-- buttons: Get key (grey glass) and Continue (red)
-	local getBtn, continueBtn
-	local function setLabels(getText, continueText)
-		getBtn.Label.Text = getText
-		continueBtn.Label.Text = continueText
-	end
-
-	local function status(text, color)
-		statusLabel.Text = text or ""
-		statusLabel.TextColor3 = color or Color3.new(1, 1, 1)
-	end
-
-	local function idle()
-		ks.Busy = false
-		setLabels("Get key", "Continue")
-	end
-
-	-- JNKIE SDK, loaded once and configured from the options
-	local function sdk()
-		if ks.Junkie then
-			return ks.Junkie
-		end
-		if not o.Service or not o.Identifier then
-			return nil, "Key system not configured (Service / Identifier)."
-		end
-		local ok, lib = pcall(function()
-			return loadstring(game:HttpGet(SDK_URL))()
-		end)
-		if not ok or type(lib) ~= "table" then
-			return nil, "Could not load the key SDK."
-		end
-		lib.service = o.Service
-		lib.identifier = o.Identifier
-		lib.provider = o.Provider
-		lib.script_id = o.ScriptId
-		ks.Junkie = lib
-		return lib
-	end
-
-	local holder = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, footY), Size = UDim2.fromOffset(colW, footH), ZIndex = 8, Parent = card.Content }, {
-		Util.list(Enum.FillDirection.Horizontal, 8, { HorizontalFlex = Enum.UIFlexAlignment.Fill }),
-	})
-
-	local function getKey()
-		if ks.Busy or ks.Closed then
-			return
-		end
-		ks.Busy = true
-		setLabels("Getting link...", "Continue")
-		status("Creating key link...")
-		task.spawn(function()
-			local lib, err = sdk()
-			if not lib then
-				idle()
-				status(err, RED)
-				return
-			end
-			local ok, link, linkErr = pcall(lib.get_key_link)
-			idle()
-			if not ok then
-				status("Could not create a key link. Try again.", RED)
-			elseif link then
-				if setclipboard then
-					pcall(setclipboard, link)
-				end
-				status("Key link copied. Open it in your browser.", GREEN)
-				Util.fire(o.OnGetKey, link)
-			elseif linkErr == "RATE_LIMITTED" then
-				status("Too many requests. Wait a bit and try again.", RED)
-			else
-				status("Could not create a key link: " .. tostring(linkErr), RED)
-			end
-		end)
-	end
-
-	local function verify()
-		if ks.Busy or ks.Closed then
-			return
-		end
-		local key = field.Box.Text:gsub("^%s+", ""):gsub("%s+$", "")
-		if key == "" then
-			status("Enter a key first.", RED)
-			return
-		end
-		ks.Busy = true
-		setLabels("Get key", "Checking...")
-		status("Checking key...")
-		task.spawn(function()
-			local lib, err = sdk()
-			if not lib then
-				idle()
-				status(err, RED)
-				return
-			end
-			local ok, res = pcall(lib.check_key, key)
-			if not ok then
-				idle()
-				status("Could not reach the key server. Try again.", RED)
-			elseif not res.valid then
-				idle()
-				status("Invalid key" .. (res.error and (": " .. tostring(res.error)) or "."), RED)
-			else
-				idle()
-				status("Key accepted.", GREEN)
-				Util.fire(o.OnVerified, res, key)
-				task.delay(0.6, function()
-					ks.Close(true)
-				end)
-			end
-		end)
-	end
-
-	getBtn = capsule(holder, { Title = "Get key", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 1 }, "glass", getKey)
-	continueBtn = capsule(holder, { Title = "Continue", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 2 }, "destructive", verify)
-
-	-- the field's Enter key also verifies
-	field.Box.FocusLost:Connect(function(enter)
-		if enter then
-			verify()
-		end
-	end)
+	local shade, card, followConn
 
 	function ks.Close(silent)
 		if ks.Closed then
@@ -7538,19 +7431,240 @@ function Library:CreateKeySystem(o)
 		if Library._keySystem == ks then
 			Library._keySystem = nil
 		end
-		followConn:Disconnect()
-		tween(shade, 0.25, { BackgroundTransparency = 1 })
-		tween(card.Scale, 0.2, { Scale = 0.92 }, Enum.EasingStyle.Quad)
-		Glass.surfaceFade(card, false, 0.2)
-		card.BlurRegion:SetTarget(0, 16)
-		Motion.groupFade(card.Content, 0, 1, 0.2)
-		task.delay(0.22, function()
-			card.Root:Destroy()
-			shade:Destroy()
-		end)
+		Blur.refreshScreen()
+		if card then
+			if followConn then
+				followConn:Disconnect()
+			end
+			tween(shade, 0.25, { BackgroundTransparency = 1 })
+			tween(card.Scale, 0.2, { Scale = 0.92 }, Enum.EasingStyle.Quad)
+			Glass.surfaceFade(card, false, 0.2)
+			card.BlurRegion:SetTarget(0, 16)
+			Motion.groupFade(card.Content, 0, 1, 0.2)
+			local c, s = card, shade
+			task.delay(0.22, function()
+				c.Root:Destroy()
+				s:Destroy()
+			end)
+		end
 		if not silent then
 			Util.fire(o.OnClose)
 		end
+	end
+
+	-- builds the card once the image size is known (iw, ih may be nil)
+	local function build(iw, ih)
+		if ks.Built or ks.Closed then
+			return
+		end
+		ks.Built = true
+
+		-- auto size from the image's aspect ratio
+		local imgW = 300
+		if iw and ih and iw > 0 and ih > 0 then
+			imgW = math.clamp(math.floor((H - PAD * 2) * (iw / ih)), 160, 470)
+		end
+		local W = o.Width or (PAD * 3 + imgW + TEXT_W)
+		if o.Width then
+			imgW = W - PAD * 3 - TEXT_W
+		end
+		local colX = imgW + PAD * 2
+		local colW = W - colX - PAD
+		local headH = 44
+		local footH = 46
+		local footY = H - PAD - footH
+		local fieldY = footY - 52
+		local statusY = fieldY - 20
+
+		shade = new("TextButton", { Name = "KeyShade", Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4000, Parent = Library.Gui })
+		Theme.bind(shade, { BackgroundColor3 = "Overlay" })
+		tween(shade, 0.3, { BackgroundTransparency = Theme.current.OverlayT })
+
+		card = Glass.new({ Kind = "Surface", Name = "KeySystem", Parent = Library.Gui, Radius = S.DialogRadius, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(W, H), ZIndex = 4001 })
+		card.Root.Active = true
+
+		local function center()
+			local s = Library.ScaleObject.Scale
+			local vs = camera.ViewportSize / s
+			card.Root.Position = UDim2.fromOffset(vs.X / 2, vs.Y / 2)
+		end
+		center()
+		followConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(center)
+
+		-- open: card, blur and content come in together
+		card.Scale.Scale = 1.12
+		Glass.surfaceFade(card, false, 0)
+		Glass.surfaceFade(card, true, 0.25)
+		tween(card.Scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+		card.BlurRegion:SetTarget(1, 14)
+		Motion.groupFade(card.Content, 1, 0, 0.25)
+		Sound.play("popup")
+		Blur.refreshScreen()
+
+		-- image panel
+		local panel = new("Frame", { Name = "Art", BackgroundColor3 = Color3.fromRGB(20, 20, 22), BorderSizePixel = 0, Position = UDim2.fromOffset(PAD, PAD), Size = UDim2.fromOffset(imgW, H - PAD * 2), ZIndex = 5, Parent = card.Content }, { Util.corner(22) })
+		local img = new("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ZIndex = 6, Parent = panel }, { Util.corner(22) })
+		if o.Image then
+			Assets.apply(img, o.Image)
+		end
+
+		-- header
+		Glass.icon({ Parent = card.Content, Icon = o.Icon or "key", Size = 24, Color = "Danger", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(colX, PAD + 16), ZIndex = 7 })
+		Glass.text({ Parent = card.Content, Text = o.Title or "Key System", Weight = Enum.FontWeight.SemiBold, TextSize = 20, Position = UDim2.fromOffset(colX + 34, PAD + 4), Size = UDim2.fromOffset(colW - 78, 22), ZIndex = 7, Truncate = true })
+		Glass.text({ Parent = card.Content, Text = o.Subtitle or "", Level = 2, TextSize = 13, Position = UDim2.fromOffset(colX + 34, PAD + 26), Size = UDim2.fromOffset(colW - 78, 16), ZIndex = 7, Truncate = true })
+		Glass.iconButton({ Parent = card.Content, Icon = "close", Size = 34, IconSize = 12, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -PAD, 0, PAD), ZIndex = 8, Callback = function()
+			ks.Close()
+		end })
+
+		-- description (scrolls when long)
+		local descTop = PAD + headH + 6
+		local descH = statusY - descTop - 6
+		local scroll = new("ScrollingFrame", { Name = "Description", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(colX, descTop), Size = UDim2.fromOffset(colW, descH), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 7, Parent = card.Content })
+		Glass.text({ Parent = scroll, Text = o.Description or LOREM, Level = 2, TextSize = 14, Wrap = true, YAlign = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -6, 0, 0), ZIndex = 7 })
+
+		-- status line
+		local statusLabel = Glass.text({ Parent = card.Content, Text = "", Level = 2, TextSize = 12, Position = UDim2.fromOffset(colX, statusY), Size = UDim2.fromOffset(colW, 16), ZIndex = 8, Truncate = true })
+
+		-- key input (darker glass)
+		local field = Glass.field(card.Content, { Placeholder = o.Placeholder or "Enter a key...", Height = 44, Position = UDim2.fromOffset(colX, fieldY), Size = UDim2.fromOffset(colW, 44), ZIndex = 8 })
+		field.Fill.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+		field.Fill.BackgroundTransparency = 0.25
+
+		local function status(text, color)
+			statusLabel.Text = text or ""
+			statusLabel.TextColor3 = color or Color3.new(1, 1, 1)
+		end
+
+		-- buttons: Get key (grey glass) and Continue (red)
+		local holder = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, footY), Size = UDim2.fromOffset(colW, footH), ZIndex = 8, Parent = card.Content }, {
+			Util.list(Enum.FillDirection.Horizontal, 8, { HorizontalFlex = Enum.UIFlexAlignment.Fill }),
+		})
+		local getBtn, continueBtn
+
+		local function idle()
+			ks.Busy = false
+			getBtn.Label.Text = "Get key"
+			continueBtn.Label.Text = "Continue"
+		end
+
+		-- JNKIE SDK, loaded once and configured from the options
+		local function sdk()
+			if ks.Junkie then
+				return ks.Junkie
+			end
+			if not o.Service or not o.Identifier then
+				return nil, "Key system not configured (Service / Identifier)."
+			end
+			local ok, lib = pcall(function()
+				return loadstring(game:HttpGet(SDK_URL))()
+			end)
+			if not ok or type(lib) ~= "table" then
+				return nil, "Could not load the key SDK."
+			end
+			lib.service = o.Service
+			lib.identifier = o.Identifier
+			lib.provider = o.Provider
+			lib.script_id = o.ScriptId
+			ks.Junkie = lib
+			return lib
+		end
+
+		local function getKey()
+			if ks.Busy or ks.Closed then
+				return
+			end
+			ks.Busy = true
+			getBtn.Label.Text = "Getting link..."
+			status("Creating key link...")
+			task.spawn(function()
+				local lib, err = sdk()
+				if not lib then
+					idle()
+					status(err, RED)
+					return
+				end
+				local ok, link, linkErr = pcall(lib.get_key_link)
+				idle()
+				if not ok then
+					status("Could not create a key link. Try again.", RED)
+				elseif link then
+					if setclipboard then
+						pcall(setclipboard, link)
+					end
+					status("Key link copied. Open it in your browser.", GREEN)
+					Util.fire(o.OnGetKey, link)
+				elseif linkErr == "RATE_LIMITTED" then
+					status("Too many requests. Wait a bit and try again.", RED)
+				else
+					status("Could not create a key link: " .. tostring(linkErr), RED)
+				end
+			end)
+		end
+
+		local function verify()
+			if ks.Busy or ks.Closed then
+				return
+			end
+			local key = field.Box.Text:gsub("^%s+", ""):gsub("%s+$", "")
+			if key == "" then
+				status("Enter a key first.", RED)
+				return
+			end
+			ks.Busy = true
+			continueBtn.Label.Text = "Checking..."
+			status("Checking key...")
+			task.spawn(function()
+				local lib, err = sdk()
+				if not lib then
+					idle()
+					status(err, RED)
+					return
+				end
+				local ok, res = pcall(lib.check_key, key)
+				if not ok then
+					idle()
+					status("Could not reach the key server. Try again.", RED)
+				elseif not res.valid then
+					idle()
+					status("Invalid key" .. (res.error and (": " .. tostring(res.error)) or "."), RED)
+				else
+					idle()
+					status("Key accepted.", GREEN)
+					-- fade the card and blur out first, then hand over to the window
+					ks.Close(true)
+					task.delay(0.4, function()
+						Util.fire(o.OnVerified, res, key)
+					end)
+				end
+			end)
+		end
+
+		getBtn = capsule(holder, { Title = "Get key", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 1 }, "glass", getKey)
+		continueBtn = capsule(holder, { Title = "Continue", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 2 }, "destructive", verify)
+
+		field.Box.FocusLost:Connect(function(enter)
+			if enter then
+				verify()
+			end
+		end)
+	end
+
+	-- start: wait for the image size first (remote images download once and are cached)
+	local src = o.Image
+	if type(src) == "string" and src:lower():match("^https?://") then
+		local r = Assets.resolve(src, function(res)
+			build(res and res.Path and Assets.imageSize(res.Path))
+		end)
+		if r and r.Path then
+			build(Assets.imageSize(r.Path))
+		end
+		task.delay(8, function()
+			build(nil)
+		end)
+	elseif type(src) == "string" and canFiles and pcall(isfile, src) and isfile(src) then
+		build(Assets.imageSize(src))
+	else
+		build(nil)
 	end
 
 	return ks
