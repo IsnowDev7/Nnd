@@ -7392,15 +7392,287 @@ function Library:IsUnloaded()
 end
 
 ---------------------------------------------------------------------------
--- Key system: a glass card with an image, icon, title, description, a key
--- input, Get key (grey) and Continue (red). The card sizes itself from the
--- image (16:9 gets a wider card, portrait a narrower one). While it is open
--- the screen blurs; on success the blur fades out, then OnVerified runs.
+-- Localization: detects the player's language (LocalPlayer.LocaleId) and
+-- picks the matching strings. English is the fallback; every string is keyed by
+-- its English text, so unknown text just shows as English.
+--   Library:SetLocale("tl")          -- force a language ("auto" = detect)
+--   Library:AddLocale("ar", { ["Get key"] = "...", ... })
+--   Library:T("Get key")             -- translated text
+---------------------------------------------------------------------------
+do
+	local LocalizationService = game:GetService("LocalizationService")
+	local LANG_ALIAS = { fil = "tl" }
+	local LOCALE_STRINGS = {
+		tl = {
+			["Enter a key..."] = "Maglagay ng key...",
+			["Get key"] = "Kumuha ng key",
+			["Continue"] = "Magpatuloy",
+			["Remember my key"] = "Tandaan ang key ko",
+			["Key System"] = "Sistema ng Key",
+			["Key accepted."] = "Tinanggap ang key.",
+			["Enter a key first."] = "Maglagay muna ng key.",
+			["Checking key..."] = "Tinetsek ang key...",
+			["Checking saved key..."] = "Tinetsek ang naka-save na key...",
+			["Checking..."] = "Tinetsek...",
+			["Getting link..."] = "Kumukuha ng link...",
+			["Creating key link..."] = "Gumagawa ng key link...",
+			["Key link copied. Open it in your browser."] = "Nakopya ang key link. Buksan ito sa browser.",
+			["Could not create a key link. Try again."] = "Hindi makagawa ng key link. Subukan muli.",
+			["Could not create a key link: "] = "Hindi makagawa ng key link: ",
+			["Too many requests. Wait a bit and try again."] = "Sobrang daming request. Maghintay sandali at subukan muli.",
+			["Could not reach the key server. Try again."] = "Hindi maabot ang key server. Subukan muli.",
+			["Invalid key"] = "Maling key",
+			["Key system not configured (Service / Identifier)."] = "Hindi pa na-configure ang key system (Service / Identifier).",
+			["Could not load the key SDK."] = "Hindi ma-load ang key SDK.",
+			["Localization"] = "Wika",
+			["Recommended"] = "Inirerekomenda",
+			["Proceed"] = "Magpatuloy",
+		},
+		es = {
+			["Enter a key..."] = "Introduce una clave...",
+			["Get key"] = "Obtener clave",
+			["Continue"] = "Continuar",
+			["Remember my key"] = "Recordar mi clave",
+			["Key System"] = "Sistema de clave",
+			["Key accepted."] = "Clave aceptada.",
+			["Enter a key first."] = "Primero introduce una clave.",
+			["Checking key..."] = "Verificando clave...",
+			["Checking saved key..."] = "Verificando clave guardada...",
+			["Checking..."] = "Verificando...",
+			["Getting link..."] = "Obteniendo enlace...",
+			["Creating key link..."] = "Creando enlace de clave...",
+			["Key link copied. Open it in your browser."] = "Enlace copiado. Ábrelo en tu navegador.",
+			["Could not create a key link. Try again."] = "No se pudo crear el enlace. Inténtalo de nuevo.",
+			["Could not create a key link: "] = "No se pudo crear el enlace: ",
+			["Too many requests. Wait a bit and try again."] = "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+			["Could not reach the key server. Try again."] = "No se pudo conectar con el servidor. Inténtalo de nuevo.",
+			["Invalid key"] = "Clave inválida",
+			["Key system not configured (Service / Identifier)."] = "Sistema de clave no configurado (Service / Identifier).",
+			["Could not load the key SDK."] = "No se pudo cargar el SDK de claves.",
+			["Localization"] = "Idioma",
+			["Recommended"] = "Recomendado",
+			["Proceed"] = "Proceder",
+		},
+		pt = {
+			["Enter a key..."] = "Digite uma chave...",
+			["Get key"] = "Obter chave",
+			["Continue"] = "Continuar",
+			["Remember my key"] = "Lembrar minha chave",
+			["Key System"] = "Sistema de chave",
+			["Key accepted."] = "Chave aceita.",
+			["Enter a key first."] = "Digite uma chave primeiro.",
+			["Checking key..."] = "Verificando chave...",
+			["Checking saved key..."] = "Verificando chave salva...",
+			["Checking..."] = "Verificando...",
+			["Getting link..."] = "Obtendo link...",
+			["Creating key link..."] = "Criando link da chave...",
+			["Key link copied. Open it in your browser."] = "Link copiado. Abra no seu navegador.",
+			["Could not create a key link. Try again."] = "Não foi possível criar o link. Tente novamente.",
+			["Could not create a key link: "] = "Não foi possível criar o link: ",
+			["Too many requests. Wait a bit and try again."] = "Muitas solicitações. Aguarde um pouco e tente novamente.",
+			["Could not reach the key server. Try again."] = "Não foi possível conectar ao servidor. Tente novamente.",
+			["Invalid key"] = "Chave inválida",
+			["Key system not configured (Service / Identifier)."] = "Sistema de chave não configurado (Service / Identifier).",
+			["Could not load the key SDK."] = "Não foi possível carregar o SDK de chaves.",
+			["Localization"] = "Idioma",
+			["Recommended"] = "Recomendado",
+			["Proceed"] = "Prosseguir",
+		},
+		fr = {
+			["Enter a key..."] = "Saisissez une clé...",
+			["Get key"] = "Obtenir la clé",
+			["Continue"] = "Continuer",
+			["Remember my key"] = "Mémoriser ma clé",
+			["Key System"] = "Système de clé",
+			["Key accepted."] = "Clé acceptée.",
+			["Enter a key first."] = "Saisissez d'abord une clé.",
+			["Checking key..."] = "Vérification de la clé...",
+			["Checking saved key..."] = "Vérification de la clé enregistrée...",
+			["Checking..."] = "Vérification...",
+			["Getting link..."] = "Récupération du lien...",
+			["Creating key link..."] = "Création du lien de clé...",
+			["Key link copied. Open it in your browser."] = "Lien copié. Ouvrez-le dans votre navigateur.",
+			["Could not create a key link. Try again."] = "Impossible de créer le lien. Réessayez.",
+			["Could not create a key link: "] = "Impossible de créer le lien : ",
+			["Too many requests. Wait a bit and try again."] = "Trop de requêtes. Patientez un peu et réessayez.",
+			["Could not reach the key server. Try again."] = "Impossible de joindre le serveur. Réessayez.",
+			["Invalid key"] = "Clé invalide",
+			["Key system not configured (Service / Identifier)."] = "Système de clé non configuré (Service / Identifier).",
+			["Could not load the key SDK."] = "Impossible de charger le SDK de clés.",
+			["Localization"] = "Langue",
+			["Recommended"] = "Recommandé",
+			["Proceed"] = "Procéder",
+		},
+		de = {
+			["Enter a key..."] = "Schlüssel eingeben...",
+			["Get key"] = "Schlüssel holen",
+			["Continue"] = "Weiter",
+			["Remember my key"] = "Schlüssel merken",
+			["Key System"] = "Schlüsselsystem",
+			["Key accepted."] = "Schlüssel akzeptiert.",
+			["Enter a key first."] = "Bitte zuerst einen Schlüssel eingeben.",
+			["Checking key..."] = "Schlüssel wird geprüft...",
+			["Checking saved key..."] = "Gespeicherter Schlüssel wird geprüft...",
+			["Checking..."] = "Prüfe...",
+			["Getting link..."] = "Link wird abgerufen...",
+			["Creating key link..."] = "Schlüssel-Link wird erstellt...",
+			["Key link copied. Open it in your browser."] = "Link kopiert. Im Browser öffnen.",
+			["Could not create a key link. Try again."] = "Link konnte nicht erstellt werden. Erneut versuchen.",
+			["Could not create a key link: "] = "Link konnte nicht erstellt werden: ",
+			["Too many requests. Wait a bit and try again."] = "Zu viele Anfragen. Kurz warten und erneut versuchen.",
+			["Could not reach the key server. Try again."] = "Schlüsselserver nicht erreichbar. Erneut versuchen.",
+			["Invalid key"] = "Ungültiger Schlüssel",
+			["Key system not configured (Service / Identifier)."] = "Schlüsselsystem nicht konfiguriert (Service / Identifier).",
+			["Could not load the key SDK."] = "Schlüssel-SDK konnte nicht geladen werden.",
+			["Localization"] = "Sprache",
+			["Recommended"] = "Empfohlen",
+			["Proceed"] = "Fortfahren",
+		},
+		id = {
+			["Enter a key..."] = "Masukkan key...",
+			["Get key"] = "Dapatkan key",
+			["Continue"] = "Lanjut",
+			["Remember my key"] = "Ingat key saya",
+			["Key System"] = "Sistem Key",
+			["Key accepted."] = "Key diterima.",
+			["Enter a key first."] = "Masukkan key terlebih dahulu.",
+			["Checking key..."] = "Memeriksa key...",
+			["Checking saved key..."] = "Memeriksa key tersimpan...",
+			["Checking..."] = "Memeriksa...",
+			["Getting link..."] = "Mengambil link...",
+			["Creating key link..."] = "Membuat link key...",
+			["Key link copied. Open it in your browser."] = "Link disalin. Buka di browser kamu.",
+			["Could not create a key link. Try again."] = "Gagal membuat link key. Coba lagi.",
+			["Could not create a key link: "] = "Gagal membuat link key: ",
+			["Too many requests. Wait a bit and try again."] = "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.",
+			["Could not reach the key server. Try again."] = "Tidak bisa terhubung ke server key. Coba lagi.",
+			["Invalid key"] = "Key tidak valid",
+			["Key system not configured (Service / Identifier)."] = "Sistem key belum dikonfigurasi (Service / Identifier).",
+			["Could not load the key SDK."] = "Gagal memuat SDK key.",
+			["Localization"] = "Bahasa",
+			["Recommended"] = "Direkomendasikan",
+			["Proceed"] = "Lanjutkan",
+		},
+		vi = {
+			["Enter a key..."] = "Nhập key...",
+			["Get key"] = "Lấy key",
+			["Continue"] = "Tiếp tục",
+			["Remember my key"] = "Ghi nhớ key của tôi",
+			["Key System"] = "Hệ thống key",
+			["Key accepted."] = "Key hợp lệ.",
+			["Enter a key first."] = "Hãy nhập key trước.",
+			["Checking key..."] = "Đang kiểm tra key...",
+			["Checking saved key..."] = "Đang kiểm tra key đã lưu...",
+			["Checking..."] = "Đang kiểm tra...",
+			["Getting link..."] = "Đang lấy liên kết...",
+			["Creating key link..."] = "Đang tạo liên kết key...",
+			["Key link copied. Open it in your browser."] = "Đã sao chép liên kết. Mở trong trình duyệt.",
+			["Could not create a key link. Try again."] = "Không tạo được liên kết key. Thử lại.",
+			["Could not create a key link: "] = "Không tạo được liên kết key: ",
+			["Too many requests. Wait a bit and try again."] = "Quá nhiều yêu cầu. Chờ một lát rồi thử lại.",
+			["Could not reach the key server. Try again."] = "Không kết nối được máy chủ key. Thử lại.",
+			["Invalid key"] = "Key không hợp lệ",
+			["Key system not configured (Service / Identifier)."] = "Hệ thống key chưa được cấu hình (Service / Identifier).",
+			["Could not load the key SDK."] = "Không tải được SDK key.",
+			["Localization"] = "Ngôn ngữ",
+			["Recommended"] = "Được đề xuất",
+			["Proceed"] = "Tiếp tục",
+		},
+		ru = {
+			["Enter a key..."] = "Введите ключ...",
+			["Get key"] = "Получить ключ",
+			["Continue"] = "Продолжить",
+			["Remember my key"] = "Запомнить ключ",
+			["Key System"] = "Система ключей",
+			["Key accepted."] = "Ключ принят.",
+			["Enter a key first."] = "Сначала введите ключ.",
+			["Checking key..."] = "Проверка ключа...",
+			["Checking saved key..."] = "Проверка сохранённого ключа...",
+			["Checking..."] = "Проверка...",
+			["Getting link..."] = "Получение ссылки...",
+			["Creating key link..."] = "Создание ссылки на ключ...",
+			["Key link copied. Open it in your browser."] = "Ссылка скопирована. Откройте её в браузере.",
+			["Could not create a key link. Try again."] = "Не удалось создать ссылку. Попробуйте снова.",
+			["Could not create a key link: "] = "Не удалось создать ссылку: ",
+			["Too many requests. Wait a bit and try again."] = "Слишком много запросов. Подождите и попробуйте снова.",
+			["Could not reach the key server. Try again."] = "Не удалось связаться с сервером. Попробуйте снова.",
+			["Invalid key"] = "Неверный ключ",
+			["Key system not configured (Service / Identifier)."] = "Система ключей не настроена (Service / Identifier).",
+			["Could not load the key SDK."] = "Не удалось загрузить SDK ключей.",
+			["Localization"] = "Язык",
+			["Recommended"] = "Рекомендуется",
+			["Proceed"] = "Продолжить",
+		},
+	}
+
+	Library.Languages = {
+		{ code = "en", name = "English" }, { code = "tl", name = "Tagalog" },
+		{ code = "es", name = "Español" }, { code = "pt", name = "Português" },
+		{ code = "fr", name = "Français" }, { code = "de", name = "Deutsch" },
+		{ code = "id", name = "Bahasa Indonesia" }, { code = "vi", name = "Tiếng Việt" },
+		{ code = "ru", name = "Русский" },
+	}
+
+	-- "auto" reads the player's Roblox locale (e.g. "tl-ph" -> "tl")
+	local function resolveLocale(code)
+		if type(code) ~= "string" or code == "" or code:lower() == "auto" then
+			local raw
+			pcall(function()
+				raw = LocalPlayer.LocaleId
+			end)
+			if type(raw) ~= "string" or raw == "" then
+				pcall(function()
+					raw = LocalizationService.RobloxLocaleId
+				end)
+			end
+			code = (type(raw) == "string" and raw ~= "") and raw or "en-us"
+		end
+		local base = code:lower():match("^(%a+)") or "en"
+		return LANG_ALIAS[base] or base
+	end
+
+	Library.Settings.Locale = "auto"
+	Library.Locale = resolveLocale("auto")
+
+	function Library:SetLocale(code)
+		Library.Settings.Locale = code or "auto"
+		Library.Locale = resolveLocale(code)
+		return Library.Locale
+	end
+
+	function Library:GetLocale()
+		return Library.Locale
+	end
+
+	function Library:AddLocale(code, strings)
+		LOCALE_STRINGS[code] = LOCALE_STRINGS[code] or {}
+		for k, v in pairs(strings or {}) do
+			LOCALE_STRINGS[code][k] = v
+		end
+	end
+
+	function Library:T(text, ...)
+		local set = LOCALE_STRINGS[Library.Locale or "en"]
+		local out = (set and set[text]) or text
+		if select("#", ...) > 0 then
+			out = string.format(out, ...)
+		end
+		return out
+	end
+end
+
+---------------------------------------------------------------------------
+-- Key system: glass card with image, icon, title, description, key input,
+-- "Remember my key" checkbox, Get key (grey) and Continue (red).
+-- After a valid key: Get key and Continue fade out, a long "Proceed" button
+-- fades in. Proceed opens the Localization picker (detected language first,
+-- marked Recommended). Choosing a language fades in Continue, which applies
+-- the language, fades the blur out, and runs OnVerified (opens your window).
 -- Keys are checked with the JNKIE public SDK
 -- (https://docs.jnkie.com/roblox-sdk/public-sdk).
 --
 -- o: Title, Subtitle, Description, Icon, Image (any URL, rbxassetid, or icon
---    name), Height, Width (optional, overrides auto width), Placeholder,
+--    name), Height, Width (optional), Placeholder, Remember (default true),
 --    Service, Identifier, Provider, ScriptId,
 --    OnVerified(result, key), OnGetKey(link), OnClose()
 ---------------------------------------------------------------------------
@@ -7423,6 +7695,89 @@ function Library:CreateKeySystem(o)
 	Library._keySystem = ks
 	local shade, card, followConn
 
+	-- saved key: one file per service / identifier / script
+	local function keyFile()
+		return ROOT .. "/keys/" .. Util.hash(tostring(o.Service) .. "|" .. tostring(o.Identifier) .. "|" .. tostring(o.ScriptId)) .. ".json"
+	end
+	local function loadSaved()
+		if not canFiles then
+			return nil
+		end
+		local p = keyFile()
+		if not pcall(isfile, p) or not isfile(p) then
+			return nil
+		end
+		local ok, data = pcall(readfile, p)
+		if not ok then
+			return nil
+		end
+		local ok2, t = pcall(function()
+			return HttpService:JSONDecode(data)
+		end)
+		return (ok2 and type(t) == "table") and t or nil
+	end
+	local function saveKey(key, remember, locale)
+		if not canFiles then
+			return
+		end
+		Assets.folder(ROOT .. "/keys")
+		pcall(writefile, keyFile(), HttpService:JSONEncode({
+			key = remember and key or "",
+			remember = remember and true or false,
+			locale = locale,
+		}))
+	end
+
+	-- fades a card (and optionally the backdrop) out, then destroys it
+	local function fadeCard(c, sh)
+		if sh then
+			tween(sh, 0.25, { BackgroundTransparency = 1 })
+		end
+		tween(c.Scale, 0.2, { Scale = 0.92 }, Enum.EasingStyle.Quad)
+		Glass.surfaceFade(c, false, 0.2)
+		c.BlurRegion:SetTarget(0, 16)
+		Motion.groupFade(c.Content, 0, 1, 0.2)
+		task.delay(0.22, function()
+			c.Root:Destroy()
+			if sh then
+				sh:Destroy()
+			end
+		end)
+	end
+
+	-- a capsule fades in/out with its label
+	local function fadeCapsule(g, on, t)
+		if on then
+			g.Root.Visible = true
+		end
+		Glass.surfaceFade(g, on, t)
+		if g.Label then
+			tween(g.Label, t, { TextTransparency = on and 0 or 1 }, Enum.EasingStyle.Quad)
+		end
+		if not on then
+			task.delay(t, function()
+				g.Root.Visible = false
+			end)
+		end
+	end
+
+	local function centerOn(c)
+		local s = Library.ScaleObject.Scale
+		local vs = camera.ViewportSize / s
+		c.Root.Position = UDim2.fromOffset(vs.X / 2, vs.Y / 2)
+	end
+
+	local function follow()
+		if followConn then
+			followConn:Disconnect()
+		end
+		followConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			if card then
+				centerOn(card)
+			end
+		end)
+	end
+
 	function ks.Close(silent)
 		if ks.Closed then
 			return
@@ -7432,34 +7787,126 @@ function Library:CreateKeySystem(o)
 			Library._keySystem = nil
 		end
 		Blur.refreshScreen()
+		if followConn then
+			followConn:Disconnect()
+		end
 		if card then
-			if followConn then
-				followConn:Disconnect()
-			end
-			tween(shade, 0.25, { BackgroundTransparency = 1 })
-			tween(card.Scale, 0.2, { Scale = 0.92 }, Enum.EasingStyle.Quad)
-			Glass.surfaceFade(card, false, 0.2)
-			card.BlurRegion:SetTarget(0, 16)
-			Motion.groupFade(card.Content, 0, 1, 0.2)
-			local c, s = card, shade
-			task.delay(0.22, function()
-				c.Root:Destroy()
-				s:Destroy()
-			end)
+			fadeCard(card, shade)
 		end
 		if not silent then
 			Util.fire(o.OnClose)
 		end
 	end
 
-	-- builds the card once the image size is known (iw, ih may be nil)
+	-- hands over to the window: applies the language, then fades out
+	local function finish(code)
+		if ks.Closed then
+			return
+		end
+		saveKey(ks.Key, ks.Remember, code)
+		Library:SetLocale(code)
+		ks.Close(true)
+		task.delay(0.4, function()
+			Util.fire(o.OnVerified, ks.Result, ks.Key)
+		end)
+	end
+
+	-- Localization picker: a glass window with a title and a list window under it
+	local function showLocalization()
+		if ks.Closed or ks.LocalizationShown then
+			return
+		end
+		ks.LocalizationShown = true
+		local old = card
+		card = nil
+		fadeCard(old, nil)
+
+		local LW, LH = 420, 440
+		local loc = Glass.new({ Kind = "Surface", Name = "Localization", Parent = Library.Gui, Radius = S.DialogRadius, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(LW, LH), ZIndex = 4002 })
+		loc.Root.Active = true
+		card = loc
+		centerOn(loc)
+		follow()
+
+		loc.Scale.Scale = 1.12
+		Glass.surfaceFade(loc, false, 0)
+		Glass.surfaceFade(loc, true, 0.25)
+		tween(loc.Scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+		loc.BlurRegion:SetTarget(1, 14)
+		Motion.groupFade(loc.Content, 1, 0, 0.25)
+		Sound.play("popup")
+
+		-- title, centered at the top
+		Glass.text({ Parent = loc.Content, Text = Library:T("Localization"), Weight = Enum.FontWeight.SemiBold, TextSize = 22, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), ZIndex = 7 })
+
+		-- list window under the title
+		local listCard = Glass.new({ Kind = "Card", Name = "LanguageList", Parent = loc.Content, Radius = 18, Position = UDim2.fromOffset(24, 66), Size = UDim2.fromOffset(LW - 48, LH - 66 - 92), ZIndex = 6 })
+		local scroll = new("ScrollingFrame", { Name = "Rows", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ZIndex = 7, Parent = listCard.Content }, {
+			Util.pad(8, 8, 8, 8),
+			Util.list(nil, 6),
+		})
+
+		-- detected language first (if supported), then the rest
+		local detected = Library:GetLocale() or "en"
+		local langs = Library.Languages
+		local ordered, detectedSupported = {}, false
+		for _, l in ipairs(langs) do
+			if l.code == detected then
+				detectedSupported = true
+				table.insert(ordered, l)
+			end
+		end
+		for _, l in ipairs(langs) do
+			if l.code ~= detected or not detectedSupported then
+				table.insert(ordered, l)
+			end
+		end
+
+		local selected = ordered[1] and ordered[1].code
+		local checks = {}
+		local continueBtn
+
+		for i, l in ipairs(ordered) do
+			local row = Glass.new({ Kind = "Control", Name = "Lang_" .. l.code, Parent = scroll, Radius = 12, Size = UDim2.new(1, 0, 0, 46), Shadow = false, ZIndex = 8, LayoutOrder = i })
+			Glass.text({ Parent = row.Content, Text = l.name, TextSize = 15, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -150, 1, 0), ZIndex = 9, Truncate = true })
+
+			local check = Glass.icon({ Parent = row.Content, Icon = "check", Size = 16, Color = "Accent", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), ZIndex = 9 })
+			check.Visible = l.code == selected
+			checks[l.code] = check
+
+			if l.code == detected and detectedSupported then
+				local rec = capsule(row.Content, { Title = Library:T("Recommended"), Variant = "Small", Auto = true }, "glass", function() end)
+				rec.Root.AnchorPoint = Vector2.new(1, 0.5)
+				rec.Root.Position = UDim2.new(1, -40, 0.5, 0)
+			end
+
+			local hit = new("TextButton", { Name = "Hit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = row.Content })
+			hit.Activated:Connect(function()
+				selected = l.code
+				for code, c in pairs(checks) do
+					c.Visible = code == selected
+				end
+				if continueBtn and not continueBtn.Root.Visible then
+					fadeCapsule(continueBtn, true, 0.25)
+				end
+			end)
+		end
+
+		-- Continue: hidden until a language is chosen
+		local holder = new("Frame", { Name = "LocContinue", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, LH - PAD - 46), Size = UDim2.fromOffset(LW - 48, 46), ZIndex = 8, Parent = loc.Content })
+		continueBtn = capsule(holder, { Title = Library:T("Continue"), Variant = "Large" }, "destructive", function()
+			finish(selected)
+		end)
+		continueBtn.Root.Visible = false
+	end
+
+	-- builds the key card once the image size is known (iw, ih may be nil)
 	local function build(iw, ih)
 		if ks.Built or ks.Closed then
 			return
 		end
 		ks.Built = true
 
-		-- auto size from the image's aspect ratio
 		local imgW = 300
 		if iw and ih and iw > 0 and ih > 0 then
 			imgW = math.clamp(math.floor((H - PAD * 2) * (iw / ih)), 160, 470)
@@ -7474,7 +7921,8 @@ function Library:CreateKeySystem(o)
 		local footH = 46
 		local footY = H - PAD - footH
 		local fieldY = footY - 52
-		local statusY = fieldY - 20
+		local checkY = fieldY - 26
+		local statusY = fieldY - 48
 
 		shade = new("TextButton", { Name = "KeyShade", Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4000, Parent = Library.Gui })
 		Theme.bind(shade, { BackgroundColor3 = "Overlay" })
@@ -7482,16 +7930,9 @@ function Library:CreateKeySystem(o)
 
 		card = Glass.new({ Kind = "Surface", Name = "KeySystem", Parent = Library.Gui, Radius = S.DialogRadius, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(W, H), ZIndex = 4001 })
 		card.Root.Active = true
+		centerOn(card)
+		follow()
 
-		local function center()
-			local s = Library.ScaleObject.Scale
-			local vs = camera.ViewportSize / s
-			card.Root.Position = UDim2.fromOffset(vs.X / 2, vs.Y / 2)
-		end
-		center()
-		followConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(center)
-
-		-- open: card, blur and content come in together
 		card.Scale.Scale = 1.12
 		Glass.surfaceFade(card, false, 0)
 		Glass.surfaceFade(card, true, 0.25)
@@ -7524,22 +7965,44 @@ function Library:CreateKeySystem(o)
 
 		-- status line
 		local statusLabel = Glass.text({ Parent = card.Content, Text = "", Level = 2, TextSize = 12, Position = UDim2.fromOffset(colX, statusY), Size = UDim2.fromOffset(colW, 16), ZIndex = 8, Truncate = true })
+		local function status(text, color)
+			statusLabel.Text = text or ""
+			statusLabel.TextColor3 = color or Color3.new(1, 1, 1)
+		end
+
+		-- "Remember my key" checkbox (on by default)
+		local remember = o.Remember ~= false
+		local row = new("Frame", { Name = "Remember", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, checkY), Size = UDim2.fromOffset(colW, 18), ZIndex = 8, Parent = card.Content })
+		local box = Glass.new({ Kind = "Control", Name = "CheckBox", Parent = row, Radius = 5, Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(0, 0), Shadow = false, ZIndex = 9 })
+		local tick = Glass.icon({ Parent = box.Content, Icon = "check", Size = 12, Color = "Accent", ZIndex = 10 })
+		local function paintCheck()
+			tick.Visible = remember
+		end
+		paintCheck()
+		Glass.text({ Parent = row, Text = "Remember my key", Level = 2, TextSize = 13, Position = UDim2.fromOffset(26, 0), Size = UDim2.fromOffset(colW - 26, 18), ZIndex = 9, Truncate = true })
+		local toggleHit = new("TextButton", { Name = "RememberHit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 11, Parent = row })
+		toggleHit.Activated:Connect(function()
+			remember = not remember
+			paintCheck()
+		end)
 
 		-- key input (darker glass)
 		local field = Glass.field(card.Content, { Placeholder = o.Placeholder or "Enter a key...", Height = 44, Position = UDim2.fromOffset(colX, fieldY), Size = UDim2.fromOffset(colW, 44), ZIndex = 8 })
 		field.Fill.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
 		field.Fill.BackgroundTransparency = 0.25
 
-		local function status(text, color)
-			statusLabel.Text = text or ""
-			statusLabel.TextColor3 = color or Color3.new(1, 1, 1)
-		end
-
 		-- buttons: Get key (grey glass) and Continue (red)
 		local holder = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, footY), Size = UDim2.fromOffset(colW, footH), ZIndex = 8, Parent = card.Content }, {
 			Util.list(Enum.FillDirection.Horizontal, 8, { HorizontalFlex = Enum.UIFlexAlignment.Fill }),
 		})
 		local getBtn, continueBtn
+
+		-- "Proceed" (one long button), shown after a valid key
+		local proceedHolder = new("Frame", { Name = "Proceed", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, footY), Size = UDim2.fromOffset(colW, footH), ZIndex = 8, Parent = card.Content })
+		local proceedBtn = capsule(proceedHolder, { Title = Library:T("Proceed"), Variant = "Large" }, "destructive", function()
+			showLocalization()
+		end)
+		proceedBtn.Root.Visible = false
 
 		local function idle()
 			ks.Busy = false
@@ -7601,13 +8064,15 @@ function Library:CreateKeySystem(o)
 			end)
 		end
 
-		local function verify()
+		local function verify(auto)
 			if ks.Busy or ks.Closed then
 				return
 			end
 			local key = field.Box.Text:gsub("^%s+", ""):gsub("%s+$", "")
 			if key == "" then
-				status("Enter a key first.", RED)
+				if not auto then
+					status("Enter a key first.", RED)
+				end
 				return
 			end
 			ks.Busy = true
@@ -7629,24 +8094,63 @@ function Library:CreateKeySystem(o)
 					status("Invalid key" .. (res.error and (": " .. tostring(res.error)) or "."), RED)
 				else
 					idle()
+					ks.Result, ks.Key, ks.Remember = res, key, remember
 					status("Key accepted.", GREEN)
-					-- fade the card and blur out first, then hand over to the window
-					ks.Close(true)
-					task.delay(0.4, function()
-						Util.fire(o.OnVerified, res, key)
+					if auto and ks.SavedLocale then
+						-- returning user with a saved language: skip the picker
+						finish(ks.SavedLocale)
+						return
+					end
+					-- Get key and Continue fade out together, Proceed fades in
+					fadeCapsule(getBtn, false, 0.25)
+					fadeCapsule(continueBtn, false, 0.25)
+					task.delay(0.25, function()
+						if not ks.Closed then
+							fadeCapsule(proceedBtn, true, 0.25)
+						end
 					end)
 				end
 			end)
 		end
 
 		getBtn = capsule(holder, { Title = "Get key", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 1 }, "glass", getKey)
-		continueBtn = capsule(holder, { Title = "Continue", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 2 }, "destructive", verify)
+		continueBtn = capsule(holder, { Title = "Continue", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 2 }, "destructive", function()
+			verify(false)
+		end)
 
 		field.Box.FocusLost:Connect(function(enter)
 			if enter then
-				verify()
+				verify(false)
 			end
 		end)
+
+		-- drag: any empty area of the card (controls above it still work)
+		local dragHit = new("TextButton", { Name = "DragArea", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = card.Content })
+		local startPos
+		Motion.drag(dragHit, {
+			began = function()
+				startPos = Vector2.new(card.Root.Position.X.Offset, card.Root.Position.Y.Offset)
+			end,
+			moved = function(_, delta, moved)
+				if moved then
+					local s = Library.ScaleObject.Scale
+					card.Root.Position = UDim2.fromOffset(startPos.X + delta.X / s, startPos.Y + delta.Y / s)
+				end
+			end,
+		})
+
+		-- saved key: prefill and check it right away when "remember" is on
+		local saved = loadSaved()
+		if saved then
+			ks.SavedLocale = type(saved.locale) == "string" and saved.locale ~= "" and saved.locale or nil
+		end
+		if saved and saved.remember and type(saved.key) == "string" and saved.key ~= "" then
+			remember = true
+			paintCheck()
+			field.Box.Text = saved.key
+			status("Checking saved key...")
+			verify(true)
+		end
 	end
 
 	-- start: wait for the image size first (remote images download once and are cached)
