@@ -530,7 +530,8 @@ end
 
 function Assets.remote(url, onAsync)
 	local cached = remoteCache[url]
-	if type(cached) == "table" then
+	-- a finished download has Image; a pending one only has its waiting list
+	if type(cached) == "table" and cached.Image then
 		return cached
 	end
 	if not canFiles then
@@ -593,8 +594,12 @@ function Assets.remote(url, onAsync)
 				end
 			end
 		end)
-	elseif onAsync then
+	elseif type(cached) == "table" then
+		-- still downloading: get called when it finishes
 		table.insert(cached.waiting, onAsync)
+	elseif onAsync then
+		-- an earlier attempt failed: report it without crashing
+		task.spawn(onAsync, false)
 	end
 	return nil
 end
