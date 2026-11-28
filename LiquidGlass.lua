@@ -3029,6 +3029,10 @@ function Window:SetVisible(on, silent)
 	self.Visible = on
 	local root, g = self.Root, self.Glass
 	if on then
+		if self.HidBar and self.Bar then
+			self.HidBar = false
+			self:SetTabBarVisible(true)
+		end
 		root.Visible = true
 		self:Focus()
 		g.Scale.Scale = 0.94
@@ -3168,6 +3172,11 @@ function Window:_closePrompt()
 		Buttons = {
 			{ Title = "Hide", Style = "Primary", Callback = function()
 				self:SetVisible(false)
+				-- hide the tab bar too; it comes back when the window is opened again
+				if self.Bar then
+					self.HidBar = true
+					self:SetTabBarVisible(false)
+				end
 			end },
 			{ Title = "Unload", Style = "Destructive", Callback = function()
 				Library:Destroy()
@@ -3190,6 +3199,11 @@ function Window:Destroy()
 		end
 		if self.MobileButton then
 			self.MobileButton.Root:Destroy()
+		end
+		-- a floating tab bar stays on screen while the window is hidden or minimized,
+		-- so it has to be removed here too
+		if self.Bar then
+			self.Bar:destroy()
 		end
 	end)
 	local i = table.find(Library.Windows, self)
