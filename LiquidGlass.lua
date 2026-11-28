@@ -2535,6 +2535,10 @@ function Library:CreateWindow(o)
 	end))
 
 	-- open animation
+	local titleRest = self.TitleLabel and self.TitleLabel.TextTransparency or 0
+	if self.TitleLabel then
+		self.TitleLabel.TextTransparency = 1
+	end
 	root.Scale.Scale = 0.9
 	Glass.surfaceFade(root, false, 0)
 	if self.Bar then
@@ -2549,11 +2553,14 @@ function Library:CreateWindow(o)
 		Glass.surfaceFade(root, true, 0.35)
 		tween(root.Scale, 0.6, { Scale = 1 }, Enum.EasingStyle.Back)
 		Motion.groupFade(self.Body, 1, 0, 0.35)
+		if self.TitleLabel then
+			tween(self.TitleLabel, 0.2, { TextTransparency = titleRest }, Enum.EasingStyle.Quad)
+		end
 		root.BlurRegion:SetTarget(1, 10)
 		Sound.play("open")
 		Blur.refreshScreen()
 	end
-	task.defer(open)
+	open()
 
 	if UserInputService.TouchEnabled then
 		self:_buildMobileButton(o)
@@ -6911,12 +6918,10 @@ function Library:Dialog(o, window)
 	end
 	g.Scale.Scale = 1.12
 	Glass.surfaceFade(g, false, 0)
-	task.defer(function()
-		Glass.surfaceFade(g, true, 0.25)
-		tween(g.Scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
-		g.BlurRegion:SetTarget(1, 14)
-		Motion.groupFade(g.Content, 1, 0, 0.25)
-	end)
+	Glass.surfaceFade(g, true, 0.25)
+	tween(g.Scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	g.BlurRegion:SetTarget(1, 14)
+	Motion.groupFade(g.Content, 1, 0, 0.25)
 	Sound.play("popup")
 	function d.Close()
 		if d.Closed then
@@ -6932,7 +6937,7 @@ function Library:Dialog(o, window)
 		Glass.surfaceFade(g, false, 0.2)
 		g.BlurRegion:SetTarget(0, 16)
 		Motion.groupFade(g.Content, 0, 1, 0.2)
-		task.delay(0.3, function()
+		task.delay(0.2, function()
 			g.Root:Destroy()
 			shade:Destroy()
 		end)
@@ -7282,6 +7287,9 @@ function Library:Destroy()
 	if Overlay.dialog then
 		Overlay.dialog.Close()
 	end
+	if Library._keySystem then
+		Library._keySystem.Close(true)
+	end
 	Library.Unloaded = true
 	Util.fire(Library.OnUnload)
 	task.delay(0.4, function()
@@ -7308,6 +7316,244 @@ Library.Unload = Library.Destroy
 
 function Library:IsUnloaded()
 	return Library.Unloaded
+end
+
+---------------------------------------------------------------------------
+-- Key system: a glass card with an image, icon, title, description, a key
+-- input, Get key (grey) and Continue (red). Keys are checked with the JNKIE
+-- public SDK (https://docs.jnkie.com/roblox-sdk/public-sdk).
+--
+-- o: Title, Subtitle, Description, Icon, Image (any URL, rbxassetid, or icon
+--    name), Width, Height, Placeholder,
+--    Service, Identifier, Provider, ScriptId  (from your JNKIE dashboard)
+--    OnVerified(result, key), OnGetKey(link), OnClose()
+---------------------------------------------------------------------------
+function Library:CreateKeySystem(o)
+	o = o or {}
+	local SDK_URL = "https://jnkie.com/sdk/library.lua"
+	local LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec nunc leo, molestie nec ex non, finibus finibus nibh. Praesent nec ante sit amet augue sodales fringilla eget id ipsum. Sed egestas sit amet neque quis cursus. Aenean nisi ante, condimentum ut tincidunt quis, venenatis nec mauris."
+	local RED = Color3.fromRGB(255, 69, 58)
+	local GREEN = Color3.fromRGB(48, 209, 88)
+
+	local prev = Library._keySystem
+	if prev and not prev.Closed then
+		prev.Close(true)
+	end
+
+	local ks = { Closed = false, Busy = false }
+	Library._keySystem = ks
+
+	local W, H = o.Width or 620, o.Height or 390
+	local PAD = 14
+	local imgW = math.floor(W * 0.37)
+	local colX = imgW + PAD * 2
+	local colW = W - colX - PAD
+	local headH = 44
+	local footH = 46
+	local footY = H - PAD - footH
+	local fieldY = footY - 52
+	local statusY = fieldY - 20
+
+	-- backdrop + card, same look as dialogs
+	local shade = new("TextButton", { Name = "KeyShade", Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = nextZ(), Parent = Library.Gui })
+	Theme.bind(shade, { BackgroundColor3 = "Overlay" })
+	tween(shade, 0.3, { BackgroundTransparency = Theme.current.OverlayT })
+
+	local card = Glass.new({ Kind = "Surface", Name = "KeySystem", Parent = Library.Gui, Radius = S.DialogRadius, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(W, H), ZIndex = nextZ() })
+	card.Root.Active = true
+
+	local function center()
+		local s = Library.ScaleObject.Scale
+		local vs = camera.ViewportSize / s
+		card.Root.Position = UDim2.fromOffset(vs.X / 2, vs.Y / 2)
+	end
+	center()
+	local followConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(center)
+
+	-- open: card, blur and content come in on the same frame
+	card.Scale.Scale = 1.12
+	Glass.surfaceFade(card, false, 0)
+	Glass.surfaceFade(card, true, 0.25)
+	tween(card.Scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	card.BlurRegion:SetTarget(1, 14)
+	Motion.groupFade(card.Content, 1, 0, 0.25)
+	Sound.play("popup")
+
+	-- image (any URL / rbxassetid / icon name)
+	local panel = new("Frame", { Name = "Art", BackgroundColor3 = Color3.fromRGB(20, 20, 22), BorderSizePixel = 0, Position = UDim2.fromOffset(PAD, PAD), Size = UDim2.fromOffset(imgW, H - PAD * 2), ZIndex = 5, Parent = card.Content }, { Util.corner(22) })
+	local img = new("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ZIndex = 6, Parent = panel }, { Util.corner(22) })
+	if o.Image then
+		Assets.apply(img, o.Image)
+	end
+
+	-- header: icon, title, subtitle, close
+	Glass.icon({ Parent = card.Content, Icon = o.Icon or "key", Size = 24, Color = "Danger", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(colX, PAD + 16), ZIndex = 7 })
+	Glass.text({ Parent = card.Content, Text = o.Title or "Key System", Weight = Enum.FontWeight.SemiBold, TextSize = 20, Position = UDim2.fromOffset(colX + 34, PAD + 4), Size = UDim2.fromOffset(colW - 78, 22), ZIndex = 7, Truncate = true })
+	Glass.text({ Parent = card.Content, Text = o.Subtitle or "", Level = 2, TextSize = 13, Position = UDim2.fromOffset(colX + 34, PAD + 26), Size = UDim2.fromOffset(colW - 78, 16), ZIndex = 7, Truncate = true })
+	Glass.iconButton({ Parent = card.Content, Icon = "close", Size = 34, IconSize = 12, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -PAD, 0, PAD), ZIndex = 8, Callback = function()
+		ks.Close()
+	end })
+
+	-- description (scrolls if long)
+	local descTop = PAD + headH + 6
+	local descH = statusY - descTop - 6
+	local scroll = new("ScrollingFrame", { Name = "Description", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(colX, descTop), Size = UDim2.fromOffset(colW, descH), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 7, Parent = card.Content })
+	Glass.text({ Parent = scroll, Text = o.Description or LOREM, Level = 2, TextSize = 14, Wrap = true, YAlign = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -6, 0, 0), ZIndex = 7 })
+
+	-- status line (errors / success)
+	local statusLabel = Glass.text({ Parent = card.Content, Text = "", Level = 2, TextSize = 12, Position = UDim2.fromOffset(colX, statusY), Size = UDim2.fromOffset(colW, 16), ZIndex = 8, Truncate = true })
+
+	-- key input: glass field, darker fill
+	local field = Glass.field(card.Content, { Placeholder = o.Placeholder or "Enter a key...", Height = 44, Position = UDim2.fromOffset(colX, fieldY), Size = UDim2.fromOffset(colW, 44), ZIndex = 8 })
+	field.Fill.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+	field.Fill.BackgroundTransparency = 0.25
+
+	-- buttons: Get key (grey glass) and Continue (red)
+	local getBtn, continueBtn
+	local function setLabels(getText, continueText)
+		getBtn.Label.Text = getText
+		continueBtn.Label.Text = continueText
+	end
+
+	local function status(text, color)
+		statusLabel.Text = text or ""
+		statusLabel.TextColor3 = color or Color3.new(1, 1, 1)
+	end
+
+	local function idle()
+		ks.Busy = false
+		setLabels("Get key", "Continue")
+	end
+
+	-- JNKIE SDK, loaded once and configured from the options
+	local function sdk()
+		if ks.Junkie then
+			return ks.Junkie
+		end
+		if not o.Service or not o.Identifier then
+			return nil, "Key system not configured (Service / Identifier)."
+		end
+		local ok, lib = pcall(function()
+			return loadstring(game:HttpGet(SDK_URL))()
+		end)
+		if not ok or type(lib) ~= "table" then
+			return nil, "Could not load the key SDK."
+		end
+		lib.service = o.Service
+		lib.identifier = o.Identifier
+		lib.provider = o.Provider
+		lib.script_id = o.ScriptId
+		ks.Junkie = lib
+		return lib
+	end
+
+	local holder = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, footY), Size = UDim2.fromOffset(colW, footH), ZIndex = 8, Parent = card.Content }, {
+		Util.list(Enum.FillDirection.Horizontal, 8, { HorizontalFlex = Enum.UIFlexAlignment.Fill }),
+	})
+
+	local function getKey()
+		if ks.Busy or ks.Closed then
+			return
+		end
+		ks.Busy = true
+		setLabels("Getting link...", "Continue")
+		status("Creating key link...")
+		task.spawn(function()
+			local lib, err = sdk()
+			if not lib then
+				idle()
+				status(err, RED)
+				return
+			end
+			local ok, link, linkErr = pcall(lib.get_key_link)
+			idle()
+			if not ok then
+				status("Could not create a key link. Try again.", RED)
+			elseif link then
+				if setclipboard then
+					pcall(setclipboard, link)
+				end
+				status("Key link copied. Open it in your browser.", GREEN)
+				Util.fire(o.OnGetKey, link)
+			elseif linkErr == "RATE_LIMITTED" then
+				status("Too many requests. Wait a bit and try again.", RED)
+			else
+				status("Could not create a key link: " .. tostring(linkErr), RED)
+			end
+		end)
+	end
+
+	local function verify()
+		if ks.Busy or ks.Closed then
+			return
+		end
+		local key = field.Box.Text:gsub("^%s+", ""):gsub("%s+$", "")
+		if key == "" then
+			status("Enter a key first.", RED)
+			return
+		end
+		ks.Busy = true
+		setLabels("Get key", "Checking...")
+		status("Checking key...")
+		task.spawn(function()
+			local lib, err = sdk()
+			if not lib then
+				idle()
+				status(err, RED)
+				return
+			end
+			local ok, res = pcall(lib.check_key, key)
+			if not ok then
+				idle()
+				status("Could not reach the key server. Try again.", RED)
+			elseif not res.valid then
+				idle()
+				status("Invalid key" .. (res.error and (": " .. tostring(res.error)) or "."), RED)
+			else
+				idle()
+				status("Key accepted.", GREEN)
+				Util.fire(o.OnVerified, res, key)
+				task.delay(0.6, function()
+					ks.Close(true)
+				end)
+			end
+		end)
+	end
+
+	getBtn = capsule(holder, { Title = "Get key", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 1 }, "glass", getKey)
+	continueBtn = capsule(holder, { Title = "Continue", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 2 }, "destructive", verify)
+
+	-- the field's Enter key also verifies
+	field.Box.FocusLost:Connect(function(enter)
+		if enter then
+			verify()
+		end
+	end)
+
+	function ks.Close(silent)
+		if ks.Closed then
+			return
+		end
+		ks.Closed = true
+		if Library._keySystem == ks then
+			Library._keySystem = nil
+		end
+		followConn:Disconnect()
+		tween(shade, 0.25, { BackgroundTransparency = 1 })
+		tween(card.Scale, 0.2, { Scale = 0.92 }, Enum.EasingStyle.Quad)
+		Glass.surfaceFade(card, false, 0.2)
+		card.BlurRegion:SetTarget(0, 16)
+		Motion.groupFade(card.Content, 0, 1, 0.2)
+		task.delay(0.22, function()
+			card.Root:Destroy()
+			shade:Destroy()
+		end)
+		if not silent then
+			Util.fire(o.OnClose)
+		end
+	end
+
+	return ks
 end
 
 Library.Theme = Theme
