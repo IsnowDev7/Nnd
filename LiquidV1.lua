@@ -816,14 +816,15 @@ local THEMES = {
 		BoxFill = Color3.fromRGB(235, 235, 240), BoxFillT = 0.3,
 	},
 }
--- Darkest: black window, grey input (built after THEMES exists)
+-- Darkest: black window and near-black controls (built after THEMES exists)
 do
 	local t = table.clone(THEMES.Dark)
 	t.Name = "Darkest"
 	t.Glass, t.GlassT = BLACK, 0.12
 	t.Card, t.CardT = BLACK, 0.08
 	t.Dim, t.DimT = BLACK, 0.3
-	t.InputFill, t.InputFillT = Color3.fromRGB(120, 120, 126), 0.35
+	-- Keep text fields dark instead of inheriting the old grey input surface.
+	t.InputFill, t.InputFillT = Color3.fromRGB(6, 6, 8), 0.08
 	t.BoxFill, t.BoxFillT = BLACK, 0.05
 	THEMES.Darkest = t
 end
@@ -7527,7 +7528,7 @@ end
 -- o: Title, Subtitle, Description, Icon, Image (any URL, rbxassetid, or icon
 --    name), Height, Width, Placeholder, Remember (default true),
 --    Service, Identifier, Provider, ScriptId,
---    Changelog (any content, see below), ChangelogFirst (bool), ChangelogTitle,
+--    Theme/KeySystemTheme, Changelog (any content, see below), ChangelogFirst (bool), ChangelogTitle,
 --    Logo (true = game icon, or an image URL / rbxassetid for the changelog),
 --    OnVerified(result, key), OnGetKey(link), OnClose()
 --
@@ -7543,6 +7544,16 @@ function Library:CreateKeySystem(o)
 		Library.Settings.AutoReconnect = false
 	end
 	Library:ApplyAutoLoad()
+	-- The authentication card is built before the user's main CreateWindow call,
+	-- so it must apply its own theme before any card, field, or shade is created.
+	-- KeySystemTheme takes priority; Theme is accepted for symmetry with
+	-- CreateWindow. Darkest is the key-system default so the auth UI is not grey.
+	local keyTheme = o.KeySystemTheme or o.Theme or "Darkest"
+	if type(keyTheme) == "string" and not THEMES[keyTheme] then
+		local lower = keyTheme:lower()
+		keyTheme = (lower == "darkest" and "Darkest") or ((lower:find("light") or lower:find("white")) and "Light") or "Dark"
+	end
+	Library:SetTheme(keyTheme)
 	local SDK_URL = "https://jnkie.com/sdk/library.lua"
 	local LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec nunc leo, molestie nec ex non, finibus finibus nibh. Praesent nec ante sit amet augue sodales fringilla eget id ipsum. Sed egestas sit amet neque quis cursus. Aenean nisi ante, condimentum ut tincidunt quis, venenatis nec mauris."
 	local RED = Color3.fromRGB(255, 69, 58)
