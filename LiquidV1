@@ -7598,7 +7598,7 @@ function Library:CreateKeySystem(o)
 			local li = new("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ZIndex = 7, Parent = lp }, { Util.corner(18) })
 			if o.Logo == true then
 				-- the game's own icon
-				li.Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=420&h=420"
+				li.Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=512&h=512"
 			else
 				Assets.apply(li, o.Logo)
 			end
