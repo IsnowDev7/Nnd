@@ -795,6 +795,8 @@ local THEMES = {
 		Accent = Color3.fromRGB(10, 132, 255), Switch = Color3.fromRGB(48, 209, 88),
 		Danger = Color3.fromRGB(255, 69, 58), Warning = Color3.fromRGB(255, 159, 10),
 		Success = Color3.fromRGB(48, 209, 88), OnAccent = WHITE,
+		InputFill = Color3.fromRGB(10, 10, 12), InputFillT = 0.25,
+		BoxFill = Color3.fromRGB(10, 10, 12), BoxFillT = 0.25,
 	},
 	Light = {
 		Name = "Light",
@@ -810,8 +812,22 @@ local THEMES = {
 		Accent = Color3.fromRGB(0, 122, 255), Switch = Color3.fromRGB(52, 199, 89),
 		Danger = Color3.fromRGB(255, 59, 48), Warning = Color3.fromRGB(255, 149, 0),
 		Success = Color3.fromRGB(52, 199, 89), OnAccent = WHITE,
+		InputFill = Color3.fromRGB(235, 235, 240), InputFillT = 0.3,
+		BoxFill = Color3.fromRGB(235, 235, 240), BoxFillT = 0.3,
 	},
 }
+-- Darkest: black window, grey input (built after THEMES exists)
+do
+	local t = table.clone(THEMES.Dark)
+	t.Name = "Darkest"
+	t.Glass, t.GlassT = BLACK, 0.12
+	t.Card, t.CardT = BLACK, 0.08
+	t.Dim, t.DimT = BLACK, 0.3
+	t.InputFill, t.InputFillT = Color3.fromRGB(120, 120, 126), 0.35
+	t.BoxFill, t.BoxFillT = BLACK, 0.05
+	THEMES.Darkest = t
+end
+THEMES.White = THEMES.Light -- "White" is the same as "Light"
 Library.Themes = THEMES
 
 Theme.binds = setmetatable({}, { __mode = "k" })
@@ -2509,8 +2525,99 @@ function Glass.surfaceFade(g, visible, time)
 	end
 end
 
+---------------------------------------------------------------------------
+-- Auto Load (always on) + Auto Reconnect
+-- AutoLoad = "<your script code>" is queued to run again after every teleport
+-- or rejoin (queue_on_teleport). AutoReconnect rejoins the same server when the
+-- client is disconnected or any error prompt appears.
+---------------------------------------------------------------------------
+do
+	local TeleportService = game:GetService("TeleportService")
+	local GuiService = game:GetService("GuiService")
+	local Players = game:GetService("Players")
+
+	Library.Settings.AutoLoad = true
+	Library.Settings.AutoReconnect = true
+	Library.AutoLoadScript = nil
+
+	function Library:SetAutoLoad(o)
+		if type(o.AutoLoad) ~= "string" then
+			return
+		end
+		if o.AutoLoad == "loadstring" and type(o.ScriptURL) == "string" then
+			Library.AutoLoadScript = 'loadstring(game:HttpGet("' .. o.ScriptURL .. '"))()'
+		else
+			Library.AutoLoadScript = o.AutoLoad
+		end
+	end
+
+	local function queueFn()
+		return queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport
+	end
+
+	function Library:ApplyAutoLoad()
+		local q = queueFn()
+		local code = Library.AutoLoadScript
+		if q and type(code) == "string" and code ~= "" then
+			pcall(q, code)
+		end
+	end
+
+	local reconnecting = false
+	local function rejoin()
+		if reconnecting or Library.Unloaded or not Library.Settings.AutoReconnect then
+			return
+		end
+		reconnecting = true
+		Library:ApplyAutoLoad()
+		task.delay(2, function()
+			local ok = pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, game.JobId, Players.LocalPlayer)
+			if not ok then
+				ok = pcall(TeleportService.Teleport, TeleportService, game.PlaceId, Players.LocalPlayer)
+			end
+			if not ok then
+				reconnecting = false
+				task.delay(5, rejoin)
+			end
+		end)
+	end
+	Library.Rejoin = rejoin
+
+	-- a failed teleport tries again
+	TeleportService.TeleportInitFailed:Connect(function(player)
+		if player == Players.LocalPlayer then
+			reconnecting = false
+			task.delay(5, rejoin)
+		end
+	end)
+
+	-- any error prompt (kick, disconnect, crash) -> rejoin
+	GuiService.ErrorMessageChanged:Connect(function(message)
+		if message and message ~= "" then
+			rejoin()
+		end
+	end)
+
+	-- the local player leaving the game without teleporting -> rejoin
+	Players.PlayerRemoving:Connect(function(player)
+		if player == Players.LocalPlayer then
+			rejoin()
+		end
+	end)
+
+	-- keep the queued script set for every teleport
+	Players.LocalPlayer.OnTeleport:Connect(function()
+		Library:ApplyAutoLoad()
+	end)
+end
+
 function Library:CreateWindow(o)
 	o = o or {}
+	Library:SetAutoLoad(o)
+	if o.AutoReconnect == false then
+		Library.Settings.AutoReconnect = false
+	end
+	Library:ApplyAutoLoad()
 	if o.Theme then
 		Library:SetTheme(o.Theme)
 	end
@@ -7186,7 +7293,8 @@ function Library:CreateWindow(o)
 		Library._autoSave = cs.FileName or "config"
 	end
 	if type(o.Theme) == "string" and not THEMES[o.Theme] then
-		o.Theme = o.Theme:lower():find("light") and "Light" or "Dark"
+		local l = o.Theme:lower()
+		o.Theme = (l == "darkest" and "Darkest") or ((l:find("light") or l:find("white")) and "Light") or "Dark"
 	end
 	return baseCreate(self, o)
 end
@@ -7197,15 +7305,29 @@ end
 function Window:AddSettingsTab(o)
 	o = o or {}
 	local tab = self:AddTab({ Title = o.Title or "Settings", Icon = o.Icon or "settings" })
+	local sess = tab:AddSection("Session")
+	if Library.AutoLoadScript then
+		sess:AddLabel("Auto Load: ON (runs your script again after a rejoin)")
+		local shown = Library.AutoLoadScript
+		if #shown > 60 then
+			shown = shown:sub(1, 60) .. "..."
+		end
+		sess:AddLabel("Script: " .. shown)
+	else
+		sess:AddLabel("Auto Load: ON, but no AutoLoad script is set")
+	end
+	sess:AddToggle({ Title = "Auto Reconnect", Description = "Rejoins the same server when disconnected or on any error", Default = Library.Settings.AutoReconnect, Callback = function(v)
+		Library.Settings.AutoReconnect = v and true or false
+	end })
 	local ap = tab:AddSection("Appearance")
-	local themeSeg = ap:AddSegmented({ Title = "Theme", Options = { "Dark", "Light" }, Default = Library.Settings.Theme, Callback = function(v)
+	local themeSeg = ap:AddSegmented({ Title = "Theme", Options = { "Dark", "Light", "Darkest" }, Default = Library.Settings.Theme, Callback = function(v)
 		if Library.Settings.Theme ~= v then
 			Library:SetTheme(v)
 		end
 	end })
 	-- settings mirror changes made from code or other controls
 	Theme.onChange(function(t)
-		if themeSeg.Value ~= t.Name and (t.Name == "Dark" or t.Name == "Light") then
+		if themeSeg.Value ~= t.Name and (t.Name == "Dark" or t.Name == "Light" or t.Name == "Darkest") then
 			themeSeg:Set(t.Name, true)
 		end
 	end)
@@ -7416,6 +7538,11 @@ end
 ---------------------------------------------------------------------------
 function Library:CreateKeySystem(o)
 	o = o or {}
+	Library:SetAutoLoad(o)
+	if o.AutoReconnect == false then
+		Library.Settings.AutoReconnect = false
+	end
+	Library:ApplyAutoLoad()
 	local SDK_URL = "https://jnkie.com/sdk/library.lua"
 	local LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec nunc leo, molestie nec ex non, finibus finibus nibh. Praesent nec ante sit amet augue sodales fringilla eget id ipsum. Sed egestas sit amet neque quis cursus. Aenean nisi ante, condimentum ut tincidunt quis, venenatis nec mauris."
 	local RED = Color3.fromRGB(255, 69, 58)
@@ -7612,8 +7739,7 @@ function Library:CreateKeySystem(o)
 		-- darkest content box (same dark as the key input)
 		local footY = H2 - PAD - 46
 		local box = Glass.new({ Kind = "Control", Name = "ChangelogBox", Parent = c.Content, Radius = 16, Position = UDim2.fromOffset(PAD * 2, y), Size = UDim2.fromOffset(W - PAD * 4, footY - PAD - y), ZIndex = 6 })
-		box.Fill.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
-		box.Fill.BackgroundTransparency = 0.25
+		Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
 
 		-- entries live in a scrolling list that is clipped to the box
 		local scroll = new("ScrollingFrame", { Name = "Entries", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ClipsDescendants = true, ZIndex = 7, Parent = box.Content }, {
@@ -7742,8 +7868,7 @@ function Library:CreateKeySystem(o)
 
 		-- key input (darker glass)
 		local field = Glass.field(c.Content, { Placeholder = o.Placeholder or "Enter a key...", Height = 44, Position = UDim2.fromOffset(colX, fieldY), Size = UDim2.fromOffset(colW, 44), ZIndex = 8 })
-		field.Fill.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
-		field.Fill.BackgroundTransparency = 0.25
+		Theme.bind(field.Fill, { BackgroundColor3 = "InputFill", BackgroundTransparency = "InputFillT" })
 
 		-- buttons: Get key (grey glass) and Continue (red)
 		local holder = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, footY), Size = UDim2.fromOffset(colW, footH), ZIndex = 8, Parent = c.Content }, {
