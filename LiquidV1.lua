@@ -6041,6 +6041,28 @@ function Section:AddLabel(a, b, c)
 	return el
 end
 
+local GRAPH_SUFFIX = { K = 1e3, M = 1e6, B = 1e9, T = 1e12, Qa = 1e15, Qi = 1e18, Sx = 1e21, Sp = 1e24, Oc = 1e27, No = 1e30, Dc = 1e33 }
+
+-- Accept numbers, ValueBase objects, or compact text such as "$9.48Qi".
+local function graphNumber(value)
+	if typeof(value) == "Instance" and value:IsA("ValueBase") then
+		value = value.Value
+	end
+	if type(value) == "number" then
+		return value
+	end
+	if type(value) == "string" then
+		local clean = value:gsub(",", ""):gsub("%$", "")
+		local number, suffix = clean:match("(%-?[0-9%.]+)%s*(%a*)")
+		number = tonumber(number)
+		if not number then
+			return nil
+		end
+		return number * (GRAPH_SUFFIX[suffix] or 1)
+	end
+	return nil
+end
+
 function Section:AddGraph(a, b)
 	-- A continuously sampled line graph. The graph keeps its history and
 	-- renders the newest points that fit inside the available width.
@@ -6050,7 +6072,7 @@ function Section:AddGraph(a, b)
 
 	local valueLabel = Glass.text({
 		Parent = host,
-		Text = "--",
+		Text = "Waiting for data...",
 		Level = 2,
 		TextSize = 13,
 		Position = UDim2.fromOffset(12, 14),
@@ -6145,12 +6167,12 @@ function Section:AddGraph(a, b)
 	plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
 
 	function el:Push(value)
-		value = tonumber(value)
-		if not value then
+		local number = graphNumber(value)
+		if not number then
 			return
 		end
-		data[#data + 1] = value
-		valueLabel.Text = tostring(math.floor(value * 100 + 0.5) / 100)
+		data[#data + 1] = number
+		valueLabel.Text = tostring(math.floor(number * 100 + 0.5) / 100)
 		draw()
 	end
 
