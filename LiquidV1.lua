@@ -6064,18 +6064,23 @@ local function graphNumber(value)
 end
 
 function Section:AddGraph(a, b)
-	-- Live line graph with smooth curve nodes and a continuous fading curtain.
-	-- The graph intentionally has no value readout, history slider, or tooltip.
+	-- Smooth spline graph with a continuous fading curtain and no readout.
 	local o = type(a) == "table" and a or { Title = a }
 	local el = self:_element(o, "Graph")
 	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 110), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
 	local box = Glass.new({ Kind = "Control", Name = "GraphBox", Parent = holder, Radius = 14, Size = UDim2.fromScale(1, 1), Shadow = false, ZIndex = 6 })
 	Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
-	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
+	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -20), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
 	local curtain = new("Folder", { Name = "Curtain", Parent = plot })
-	local lineLayer = new("Folder", { Name = "Line", Parent = plot })
-	local dotLayer = new("Folder", { Name = "Nodes", Parent = plot })
-	local data, beams, segments, dots = {}, {}, {}, {}
+	local glow = new("Folder", { Name = "Glow", Parent = plot })
+	local nodes = new("Folder", { Name = "Nodes", Parent = plot })
+	local path = Instance.new("Path2D")
+	path.Name = "SmoothLine"
+	path.Color3 = Color3.fromRGB(74, 222, 128)
+	path.Thickness = 2.8
+	path.ZIndex = 10
+	path.Parent = plot
+	local data, beams, glows, dots = {}, {}, {}, {}
 	local accent = Color3.fromRGB(74, 222, 128)
 	local dark = Color3.fromRGB(13, 17, 23)
 
@@ -6083,78 +6088,69 @@ function Section:AddGraph(a, b)
 		local u = 1 - t
 		return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t)
 	end
-
-	local function makeRect(parent, name, z)
-		return new("Frame", { Name = name, BorderSizePixel = 0, ZIndex = z, Parent = parent })
+	local function makeBeam(parent, z)
+		return new("Frame", { Name = "CurtainBeam", BorderSizePixel = 0, ZIndex = z, Parent = parent })
 	end
-
 	local function draw()
 		local width, height, count = plot.AbsoluteSize.X, plot.AbsoluteSize.Y, #data
 		if width <= 0 or height <= 0 or count == 0 then return end
 		local lo, hi = math.huge, -math.huge
-		for _, value in ipairs(data) do
-			lo, hi = math.min(lo, value), math.max(hi, value)
-		end
+		for _, value in ipairs(data) do lo, hi = math.min(lo, value), math.max(hi, value) end
 		if lo >= 0 then lo = 0 end
 		if hi - lo < 1e-9 then hi = lo + 1 end
-
 		local points = table.create(count)
 		for i, value in ipairs(data) do
 			local x = count == 1 and width or (i - 1) / (count - 1) * width
-			local y = height - math.clamp((value - lo) / (hi - lo), 0.04, 0.96) * height
+			local y = height - math.clamp((value - lo) / (hi - lo), 0.06, 0.94) * height
 			points[i] = Vector2.new(x, y)
 		end
-
-		local curve = {}
+		local curve, controls = {}, {}
 		if count == 1 then
 			curve[1], curve[2] = points[1], Vector2.new(width, points[1].Y)
 		else
 			for i = 1, count - 1 do
 				local p0, p1 = points[math.max(1, i - 1)], points[i]
 				local p2, p3 = points[i + 1], points[math.min(count, i + 2)]
-				local c1 = p1 + (p2 - p0) * 0.16
-				local c2 = p2 - (p3 - p1) * 0.16
-				for step = 0, 7 do
+				local c1 = p1 + (p2 - p0) * 0.25
+				local c2 = p2 - (p3 - p1) * 0.25
+				controls[i] = { p1, c1, c2, p2 }
+				for step = 0, 8 do
 					if i > 1 and step == 0 then continue end
-					curve[#curve + 1] = cubic(p1, c1, c2, p2, step / 7)
+					curve[#curve + 1] = cubic(p1, c1, c2, p2, step / 8)
 				end
 			end
 		end
-
-		for i, point in ipairs(curve) do
-			local beam = beams[i] or makeRect(curtain, "Beam", 7)
-			beams[i] = beam
-			beam.BackgroundColor3 = accent
-			beam.Size = UDim2.fromOffset(2, math.max(1, height - point.Y))
-			beam.Position = UDim2.fromOffset(point.X, point.Y)
-			beam.Visible = true
-			local gradient = beam:FindFirstChildOfClass("UIGradient")
-			if not gradient then gradient = new("UIGradient", { Rotation = 90, Parent = beam }) end
-			gradient.Color = ColorSequence.new(accent, dark)
-			gradient.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.35),
-				NumberSequenceKeypoint.new(0.45, 0.78),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-		end
-		for i = #curve + 1, #beams do beams[i].Visible = false end
-
-		for i = 1, #curve - 1 do
-			local segment = segments[i] or makeRect(lineLayer, "Segment", 9)
-			segments[i] = segment
-			local from, to = curve[i], curve[i + 1]
-			local delta = to - from
-			segment.BackgroundColor3 = accent
-			segment.Size = UDim2.fromOffset(delta.Magnitude + 1.5, 3.2)
-			segment.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
-			segment.AnchorPoint = Vector2.new(0.5, 0.5)
-			segment.Rotation = math.deg(math.atan2(delta.Y, delta.X))
-			segment.Visible = true
-		end
-		for i = #curve, #segments do segments[i].Visible = false end
-
+		local cps = table.create(count)
 		for i, point in ipairs(points) do
-			local dot = dots[i] or makeRect(dotLayer, "Node", 10)
+			local p = points[math.max(1, i - 1)]
+			local n = points[math.min(count, i + 1)]
+			local left = i == 1 and Vector2.zero or -(n - p) * 0.25
+			local right = i == count and Vector2.zero or (n - p) * 0.25
+			cps[i] = Path2DControlPoint.new(UDim2.fromOffset(point.X, point.Y), UDim2.fromOffset(left.X, left.Y), UDim2.fromOffset(right.X, right.Y))
+		end
+		path:SetControlPoints(cps)
+		local bi = 1
+		for _, point in ipairs(curve) do
+			local beam = beams[bi] or makeBeam(curtain, 7)
+			local halo = glows[bi] or makeBeam(glow, 6)
+			beams[bi], glows[bi] = beam, halo
+			for _, item in ipairs({ { beam, 2, 0.28, 0.72 }, { halo, 5, 0.72, 0.92 } }) do
+				local bar, barWidth, topT, bottomT = item[1], item[2], item[3], item[4]
+				bar.BackgroundColor3 = accent
+				bar.Size = UDim2.fromOffset(barWidth, math.max(1, height - point.Y))
+				bar.Position = UDim2.fromOffset(point.X, point.Y)
+				bar.Visible = true
+				local gradient = bar:FindFirstChildOfClass("UIGradient")
+				if not gradient then gradient = new("UIGradient", { Rotation = 90, Parent = bar }) end
+				gradient.Color = ColorSequence.new(accent, dark)
+				gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, topT), NumberSequenceKeypoint.new(0.45, bottomT), NumberSequenceKeypoint.new(1, 1) })
+			end
+			bi += 1
+		end
+		for i = bi, #beams do beams[i].Visible = false end
+		for i = bi, #glows do glows[i].Visible = false end
+		for i, point in ipairs(points) do
+			local dot = dots[i] or new("Frame", { Name = "Node", BorderSizePixel = 0, ZIndex = 11, Parent = nodes })
 			dots[i] = dot
 			local size = i == count and 9 or 7
 			dot.Size = UDim2.fromOffset(size, size)
@@ -6166,7 +6162,6 @@ function Section:AddGraph(a, b)
 		end
 		for i = count + 1, #dots do dots[i].Visible = false end
 	end
-
 	function el:Push(value)
 		local number = graphNumber(value)
 		if not number then return end
@@ -6174,7 +6169,6 @@ function Section:AddGraph(a, b)
 		if #data > 120 then table.remove(data, 1) end
 		draw()
 	end
-
 	if type(o.Source) == "function" then
 		task.spawn(function()
 			while not Library.Unloaded and holder.Parent do
