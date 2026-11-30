@@ -19,15 +19,12 @@ local MainTab = Window:AddTab({
     Icon = "home",
 })
 
-local CashSection = MainTab:AddSection("Statistics")
+local Sec = MainTab:AddSection("Statistics")
 
-local graph = CashSection:AddGraph({
+local graph = Sec:AddGraph({
     Title = "Cash",
     Source = function()
-        local player = game:GetService("Players").LocalPlayer
-        local leaderstats = player and player:FindFirstChild("leaderstats")
-        local cash = leaderstats and leaderstats:FindFirstChild("Cash")
-        return cash and cash.Value or 0
+        return game:GetService("Players").LocalPlayer.leaderstats.Cash.Value
     end,
 })
 
@@ -39,8 +36,8 @@ local OtherTab = Window:AddTab({
     Icon = "activity",
 })
 
-local OtherSection = OtherTab:AddSection("Live Values")
-OtherSection:AddGraph({
+local OtherSec = OtherTab:AddSection("Live Values")
+OtherSec:AddGraph({
     Title = "Players",
     Source = function()
         return #game:GetService("Players"):GetPlayers()
