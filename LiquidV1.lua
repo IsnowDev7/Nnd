@@ -6068,7 +6068,7 @@ function Section:AddGraph(a, b)
 	-- The graph intentionally has no value readout, history slider, or tooltip.
 	local o = type(a) == "table" and a or { Title = a }
 	local el = self:_element(o, "Graph")
-	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 220), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
+	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 110), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
 	local box = Glass.new({ Kind = "Control", Name = "GraphBox", Parent = holder, Radius = 14, Size = UDim2.fromScale(1, 1), Shadow = false, ZIndex = 6 })
 	Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
 	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
