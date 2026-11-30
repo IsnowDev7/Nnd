@@ -2,46 +2,83 @@ local LiquidGlass = loadstring(game:HttpGet(
     "https://raw.githubusercontent.com/IsnowDev7/Nnd/main/LiquidV1.lua"
 ))()
 
-local Window = LiquidGlass:CreateWindow({
-    Title = "Graph Example",
-    Theme = "Darkest",
-    Navigation = "TabBar",
-    Resizable = false,
-    TabBar = {
-        Position = "Bottom",
-        Screen = true,
-        Labels = false,
+LiquidGlass:CreateKeySystem({
+    Title = "Premium Authentication",
+    Subtitle = "Made By IsnowDev7",
+    Description = "Enter your key to continue.",
+    Icon = "key",
+    Image = "https://i.imgur.com/kd65fBV.jpeg",
+    Remember = true,
+
+    Service = "Isnow Hub Key System V2-copy",
+    Identifier = "1013791",
+    Provider = "Isnow Key Workink",
+
+    -- Auto Load and Auto Reconnect
+    AutoLoad = "loadstring(game:HttpGet('https://raw.githubusercontent.com/IsnowDev7/IsnowDev/refs/heads/main/obfuscated_script-1783849471583.lua.txt'))()",
+    AutoReconnect = true,
+
+    Logo = true,
+    ChangelogTitle = "Changelog",
+    ChangelogFirst = false,
+
+    Changelog = {
+        "# v1.2",
+        "Added Auto Cut",
+        "Fixed product panel",
+        "# v1.1",
+        "Added key system",
     },
-})
 
-local MainTab = Window:AddTab({
-    Title = "Main",
-    Icon = "home",
-})
+    OnVerified = function(result, key)
+        local Window = LiquidGlass:CreateWindow({
+            Title = "Barber Empire",
+            Theme = "Darkest",
+            Navigation = "TabBar",
+            Resizable = false,
+            Scale = 0.85,
 
-local Sec = MainTab:AddSection("Statistics")
+            TabBar = {
+                Position = "Bottom",
+                Screen = true,
+                Labels = false,
+            },
+        })
 
-local graph = Sec:AddGraph({
-    Title = "Cash",
-    Source = function()
-        return game:GetService("Players").LocalPlayer.leaderstats.Cash.Value
+        local Main = Window:AddTab({
+            Title = "Main",
+            Icon = "home",
+        })
+
+        local Sec = Main:AddSection("Auto Cut")
+
+        Sec:AddToggle({
+            Title = "Auto Cut",
+            Flag = "AutoCut",
+            Default = false,
+
+            Callback = function(value)
+                print("Auto Cut:", value)
+            end,
+        })
+
+        local Stats = Window:AddTab({
+            Title = "Stats",
+            Icon = "activity",
+        })
+
+        local GraphSec = Stats:AddSection("Live Statistics")
+
+        local CashGraph = GraphSec:AddGraph({
+            Title = "Cash",
+            Source = function()
+                return game:GetService("Players").LocalPlayer.leaderstats.Cash.Value
+            end,
+        })
+
+        -- Optional manual update:
+        -- CashGraph:Push(100)
+
+        Window:AddSettingsTab()
     end,
 })
-
--- The graph also accepts manual numeric samples when needed.
--- graph:Push(100)
-
-local OtherTab = Window:AddTab({
-    Title = "Other",
-    Icon = "activity",
-})
-
-local OtherSec = OtherTab:AddSection("Live Values")
-OtherSec:AddGraph({
-    Title = "Players",
-    Source = function()
-        return #game:GetService("Players"):GetPlayers()
-    end,
-})
-
-Window:AddSettingsTab()
