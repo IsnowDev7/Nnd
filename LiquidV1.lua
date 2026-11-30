@@ -6088,6 +6088,28 @@ function Section:AddGraph(a, b)
 		local u = 1 - t
 		return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t)
 	end
+	local function cubic1D(p0, c0, c1, p1, t)
+		local u = 1 - t
+		return u * u * u * p0 + 3 * u * u * t * c0 + 3 * u * t * t * c1 + t * t * t * p1
+	end
+	local function cubicDerivative1D(p0, c0, c1, p1, t)
+		local u = 1 - t
+		return 3 * u * u * (c0 - p0) + 6 * u * t * (c1 - c0) + 3 * t * t * (p1 - c1)
+	end
+	local function solveCurveT(x0, c0x, c1x, x1, targetX)
+		local span = x1 - x0
+		if span <= 0.001 then return 0 end
+		local t = math.clamp((targetX - x0) / span, 0, 1)
+		for _ = 1, 4 do
+			local current = cubic1D(x0, c0x, c1x, x1, t)
+			local derivative = cubicDerivative1D(x0, c0x, c1x, x1, t)
+			if math.abs(derivative) < 1e-5 then break end
+			local change = (current - targetX) / derivative
+			t = math.clamp(t - change, 0, 1)
+			if math.abs(change) < 1e-4 then break end
+		end
+		return t
+	end
 	local function makeBeam(parent, z)
 		return new("Frame", { Name = "CurtainBeam", BorderSizePixel = 0, ZIndex = z, Parent = parent })
 	end
@@ -6130,15 +6152,27 @@ function Section:AddGraph(a, b)
 		end
 		path:SetControlPoints(cps)
 		local bi = 1
-		for _, point in ipairs(curve) do
+		local segmentIndex = 1
+		for x = 0, width, 1 do
+			while segmentIndex < #controls and x > controls[segmentIndex][4].X do
+				segmentIndex += 1
+			end
+			local segment = controls[segmentIndex]
+			local point
+			if segment then
+				local t = solveCurveT(segment[1].X, segment[2].X, segment[3].X, segment[4].X, x)
+				point = Vector2.new(x, cubic1D(segment[1].Y, segment[2].Y, segment[3].Y, segment[4].Y, t))
+			else
+				point = curve[#curve]
+			end
 			local beam = beams[bi] or makeBeam(curtain, 7)
 			local halo = glows[bi] or makeBeam(glow, 6)
 			beams[bi], glows[bi] = beam, halo
 			for _, item in ipairs({ { beam, 2, 0.28, 0.72 }, { halo, 5, 0.72, 0.92 } }) do
 				local bar, barWidth, topT, bottomT = item[1], item[2], item[3], item[4]
 				bar.BackgroundColor3 = accent
-				bar.Size = UDim2.fromOffset(barWidth, math.max(1, height - point.Y))
-				bar.Position = UDim2.fromOffset(point.X, point.Y)
+				bar.Size = UDim2.fromOffset(barWidth, math.max(1, height - point.Y + 1))
+				bar.Position = UDim2.fromOffset(point.X, point.Y + 1)
 				bar.Visible = true
 				local gradient = bar:FindFirstChildOfClass("UIGradient")
 				if not gradient then gradient = new("UIGradient", { Rotation = 90, Parent = bar }) end
