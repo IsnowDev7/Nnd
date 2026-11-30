@@ -6067,20 +6067,15 @@ function Section:AddGraph(a, b)
 	-- Smooth spline graph with a continuous fading curtain and no readout.
 	local o = type(a) == "table" and a or { Title = a }
 	local el = self:_element(o, "Graph")
-	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 86), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
+	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
 	local box = Glass.new({ Kind = "Control", Name = "GraphBox", Parent = holder, Radius = 14, Size = UDim2.fromScale(1, 1), Shadow = false, ZIndex = 6 })
 	Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
 	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
 	local curtain = new("Folder", { Name = "Curtain", Parent = plot })
 	local glow = new("Folder", { Name = "Glow", Parent = plot })
 	local nodes = new("Folder", { Name = "Nodes", Parent = plot })
-	local path = Instance.new("Path2D")
-	path.Name = "SmoothLine"
-	path.Color3 = Color3.fromRGB(74, 222, 128)
-	path.Thickness = 2.8
-	path.ZIndex = 10
-	path.Parent = plot
-	local data, beams, glows, dots = {}, {}, {}, {}
+	local lineLayer = new("Folder", { Name = "Line", Parent = plot })
+	local data, beams, glows, lineSegments, dots = {}, {}, {}, {}, {}
 	local accent = Color3.fromRGB(74, 222, 128)
 	local dark = Color3.fromRGB(13, 17, 23)
 
@@ -6145,15 +6140,6 @@ function Section:AddGraph(a, b)
 				end
 			end
 		end
-		local cps = table.create(count)
-		for i, point in ipairs(points) do
-			local p = points[math.max(1, i - 1)]
-			local n = points[math.min(count, i + 1)]
-			local left = i == 1 and Vector2.zero or -(n - p) * 0.25
-			local right = i == count and Vector2.zero or (n - p) * 0.25
-			cps[i] = Path2DControlPoint.new(UDim2.fromOffset(point.X, point.Y), UDim2.fromOffset(left.X, left.Y), UDim2.fromOffset(right.X, right.Y))
-		end
-		path:SetControlPoints(cps)
 		local bi = 1
 		local segmentIndex = 1
 		for x = 0, width, 1 do
@@ -6186,6 +6172,19 @@ function Section:AddGraph(a, b)
 		end
 		for i = bi, #beams do beams[i].Visible = false end
 		for i = bi, #glows do glows[i].Visible = false end
+		for i = 1, #curve - 1 do
+			local line = lineSegments[i] or new("Frame", { Name = "LineSegment", BorderSizePixel = 0, ZIndex = 10, Parent = lineLayer })
+			lineSegments[i] = line
+			local from, to = curve[i], curve[i + 1]
+			local delta = to - from
+			line.BackgroundColor3 = accent
+			line.Size = UDim2.fromOffset(delta.Magnitude + 1, 3)
+			line.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+			line.AnchorPoint = Vector2.new(0.5, 0.5)
+			line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+			line.Visible = true
+		end
+		for i = #curve, #lineSegments do lineSegments[i].Visible = false end
 		for i, point in ipairs(points) do
 			local dot = dots[i] or new("Frame", { Name = "Node", BorderSizePixel = 0, ZIndex = 11, Parent = nodes })
 			dots[i] = dot
@@ -6203,7 +6202,9 @@ function Section:AddGraph(a, b)
 		local number = graphNumber(value)
 		if not number then return end
 		data[#data + 1] = number
-		if #data > 120 then table.remove(data, 1) end
+		-- Keep only the recent visible window; old samples leave at the left edge
+		-- instead of being compressed underneath the newest node.
+		if #data > 16 then table.remove(data, 1) end
 		draw()
 	end
 	if type(o.Source) == "function" then
