@@ -6149,6 +6149,10 @@ function Section:AddGraph(a, b)
 		local finish = math.min(count, start + visible - 1)
 		local low, high = math.huge, -math.huge
 		for i = start, finish do low, high = math.min(low, data[i]), math.max(high, data[i]) end
+		-- Keep positive counters anchored to zero. Dynamic min/max scaling can
+		-- make an always-increasing Cash or Eggs line look frozen because every
+		-- sample is normalized into the same diagonal shape.
+		if low >= 0 then low = 0 end
 		if high - low < 1e-9 then high = low + 1 end
 		local points = {}
 		for i = start, finish do
@@ -6211,12 +6215,14 @@ function Section:AddGraph(a, b)
 	end
 	Motion.drag(sliderHit, { began = function(p) setSlider(sliderPct(p.X)); draw() end, moved = function(p) setSlider(sliderPct(p.X)); draw() end })
 	plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
-	function el:Push(value)
-		local number = graphNumber(value)
-		if not number then return end
-		data[#data + 1] = number
-		if viewPct > 0.98 then draw() end
-	end
+		function el:Push(value)
+			local number = graphNumber(value)
+			if not number then return end
+			data[#data + 1] = number
+			-- Redraw immediately, including the first sample, so live values do
+			-- not wait for a resize event or a later slider interaction.
+			draw()
+		end
 	if type(o.Source) == "function" then
 		task.spawn(function()
 			while not Library.Unloaded and holder.Parent do
