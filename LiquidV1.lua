@@ -6064,30 +6064,38 @@ local function graphNumber(value)
 end
 
 function Section:AddGraph(a, b)
-	-- A continuously sampled line graph. The graph keeps its history and
-	-- renders the newest points that fit inside the available width.
+	-- A continuously sampled line graph with a fixed-height holder so its
+	-- plot keeps a real size inside the section card.
 	local o = type(a) == "table" and a or { Title = a }
-	local el = self:_element(o, "Graph", { MinHeight = 170 })
-	local host = el.Row.Frame
+	local el = self:_element(o, "Graph")
+
+	local holder = new("Frame", {
+		Name = "GraphHolder",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 130),
+		LayoutOrder = 10,
+		ZIndex = 6,
+		Parent = el.Row.Body,
+	})
 
 	local valueLabel = Glass.text({
-		Parent = host,
+		Parent = holder,
 		Text = "Waiting for data...",
 		Level = 2,
 		TextSize = 13,
-		Position = UDim2.fromOffset(12, 14),
-		Size = UDim2.new(1, -24, 0, 16),
-		ZIndex = 7,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 6),
+		Size = UDim2.new(0, 220, 0, 16),
+		ZIndex = 8,
 	})
 	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
 
 	local box = Glass.new({
 		Kind = "Control",
 		Name = "GraphBox",
-		Parent = host,
+		Parent = holder,
 		Radius = 12,
-		Position = UDim2.fromOffset(12, 36),
-		Size = UDim2.new(1, -24, 1, -48),
+		Size = UDim2.fromScale(1, 1),
 		Shadow = false,
 		ZIndex = 6,
 	})
@@ -6096,8 +6104,8 @@ function Section:AddGraph(a, b)
 	local plot = new("Frame", {
 		Name = "Plot",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(10, 4),
-		Size = UDim2.new(1, -20, 1, -8),
+		Position = UDim2.fromOffset(10, 26),
+		Size = UDim2.new(1, -20, 1, -34),
 		ClipsDescendants = true,
 		ZIndex = 7,
 		Parent = box.Content,
