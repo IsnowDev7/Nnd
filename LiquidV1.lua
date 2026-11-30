@@ -6041,6 +6041,136 @@ function Section:AddLabel(a, b, c)
 	return el
 end
 
+function Section:AddGraph(a, b)
+	-- A continuously sampled line graph. The graph keeps its history and
+	-- renders the newest points that fit inside the available width.
+	local o = type(a) == "table" and a or { Title = a }
+	local el = self:_element(o, "Graph", { MinHeight = 170 })
+	local host = el.Row.Frame
+
+	local valueLabel = Glass.text({
+		Parent = host,
+		Text = "--",
+		Level = 2,
+		TextSize = 13,
+		Position = UDim2.fromOffset(12, 14),
+		Size = UDim2.new(1, -24, 0, 16),
+		ZIndex = 7,
+	})
+	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+
+	local box = Glass.new({
+		Kind = "Control",
+		Name = "GraphBox",
+		Parent = host,
+		Radius = 12,
+		Position = UDim2.fromOffset(12, 36),
+		Size = UDim2.new(1, -24, 1, -48),
+		Shadow = false,
+		ZIndex = 6,
+	})
+	Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
+
+	local plot = new("Frame", {
+		Name = "Plot",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(10, 4),
+		Size = UDim2.new(1, -20, 1, -8),
+		ClipsDescendants = true,
+		ZIndex = 7,
+		Parent = box.Content,
+	})
+
+	local data = {}
+	local segments = {}
+
+	local function newSegment()
+		local segment = new("Frame", {
+			Name = "Segment",
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			ZIndex = 8,
+			Parent = plot,
+		})
+		Theme.bind(segment, { BackgroundColor3 = "Accent" })
+		return segment
+	end
+
+	local function draw()
+		local width, height = plot.AbsoluteSize.X, plot.AbsoluteSize.Y
+		local count = #data
+		if count < 2 or width <= 0 or height <= 0 then
+			for _, segment in ipairs(segments) do
+				segment.Visible = false
+			end
+			return
+		end
+
+		-- Render approximately one sample every six pixels, using the newest
+		-- samples so a long-running graph remains readable.
+		local window = math.max(10, math.floor(width / 6))
+		local first = math.max(1, count - window + 1)
+		local visibleCount = count - first + 1
+		local low, high = math.huge, -math.huge
+		for index = first, count do
+			low = math.min(low, data[index])
+			high = math.max(high, data[index])
+		end
+		if high - low < 1e-9 then
+			high = low + 1
+		end
+
+		local points = {}
+		for index = first, count do
+			local x = (index - first) / (visibleCount - 1) * width
+			local y = height - (data[index] - low) / (high - low) * height
+			points[#points + 1] = Vector2.new(x, y)
+		end
+
+		for index = 1, #points - 1 do
+			local segment = segments[index] or newSegment()
+			segments[index] = segment
+			local from, to = points[index], points[index + 1]
+			local delta = to - from
+			segment.Size = UDim2.fromOffset(delta.Magnitude + 1.5, 2.5)
+			segment.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+			segment.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+			segment.Visible = true
+		end
+		for index = #points, #segments do
+			segments[index].Visible = false
+		end
+	end
+
+	plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
+
+	function el:Push(value)
+		value = tonumber(value)
+		if not value then
+			return
+		end
+		data[#data + 1] = value
+		valueLabel.Text = tostring(math.floor(value * 100 + 0.5) / 100)
+		draw()
+	end
+
+	-- Source is sampled twice per second until the library is unloaded.
+	if type(o.Source) == "function" then
+		task.spawn(function()
+			while not Library.Unloaded and not el._destroyed do
+				local ok, value = pcall(o.Source)
+				if ok then
+					el:Push(value)
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
+
+	task.defer(draw)
+	return el
+end
+
 function Section:AddParagraph(a, b)
 	local o = type(a) == "table" and a or { Title = a, Content = b }
 	o.Description = o.Description or o.Content or o.Desc
@@ -6369,7 +6499,7 @@ end
 -- Tabs forward every element constructor to their current section
 ---------------------------------------------------------------------------
 local ALIASES = {
-	CreateButton = "AddButton", CreateToggle = "AddToggle", CreateSlider = "AddSlider",
+	CreateButton = "AddButton", CreateToggle = "AddToggle", CreateSlider = "AddSlider", CreateGraph = "AddGraph",
 	CreateDropdown = "AddDropdown", CreateInput = "AddInput", CreateKeybind = "AddKeybind",
 	CreateColorPicker = "AddColorPicker", CreateLabel = "AddLabel", CreateParagraph = "AddParagraph",
 	CreateDivider = "AddDivider", CreateImage = "AddImage", AddCheckbox = "AddToggle", AddSwitch = "AddToggle",
