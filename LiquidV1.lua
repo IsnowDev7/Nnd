@@ -6067,10 +6067,10 @@ function Section:AddGraph(a, b)
 	-- Smooth spline graph with a continuous fading curtain and no readout.
 	local o = type(a) == "table" and a or { Title = a }
 	local el = self:_element(o, "Graph")
-	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 110), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
+	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 86), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
 	local box = Glass.new({ Kind = "Control", Name = "GraphBox", Parent = holder, Radius = 14, Size = UDim2.fromScale(1, 1), Shadow = false, ZIndex = 6 })
 	Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
-	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -20), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
+	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
 	local curtain = new("Folder", { Name = "Curtain", Parent = plot })
 	local glow = new("Folder", { Name = "Glow", Parent = plot })
 	local nodes = new("Folder", { Name = "Nodes", Parent = plot })
@@ -6118,8 +6118,11 @@ function Section:AddGraph(a, b)
 		if width <= 0 or height <= 0 or count == 0 then return end
 		local lo, hi = math.huge, -math.huge
 		for _, value in ipairs(data) do lo, hi = math.min(lo, value), math.max(hi, value) end
-		if lo >= 0 then lo = 0 end
-		if hi - lo < 1e-9 then hi = lo + 1 end
+		-- Keep positive counters readable: do not anchor every sample to zero.
+		-- A relative margin makes small Cash changes move both upward and downward.
+		local span = math.max(hi - lo, math.abs(hi) * 0.05, 1)
+		lo = math.max(0, lo - span * 0.15)
+		hi = hi + span * 0.15
 		local points = table.create(count)
 		for i, value in ipairs(data) do
 			local x = count == 1 and width or (i - 1) / (count - 1) * width
