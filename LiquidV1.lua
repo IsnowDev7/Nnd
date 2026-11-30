@@ -6159,6 +6159,12 @@ function Section:AddGraph(a, b)
 			local fraction = (finish == start) and 0 or (i - start) / (finish - start)
 			points[#points + 1] = { Index = i, Position = Vector2.new(fraction * width, height - (data[i] - low) / (high - low) * height) }
 		end
+		-- A static source may only have one sample when the panel first opens.
+		-- Duplicate that sample for rendering so the user still gets a visible
+		-- horizontal line and curtain immediately instead of an empty chart.
+		if #points == 1 then
+			points[2] = { Index = points[1].Index, Position = Vector2.new(width, points[1].Position.Y) }
+		end
 		-- Draw a dense vertical curtain under the line.  Sampling the line into
 		-- narrow bars keeps the area fill compatible with executors that do not
 		-- support Path2D while still producing a continuous chart silhouette.
@@ -6182,7 +6188,7 @@ function Section:AddGraph(a, b)
 			segments[i] = segment
 			local from, to = points[i].Position, points[i + 1].Position
 			local delta = to - from
-			segment.Size = UDim2.fromOffset(delta.Magnitude + 1.5, 2.5)
+			segment.Size = UDim2.fromOffset(delta.Magnitude + 1.5, 3.5)
 			segment.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
 			segment.Rotation = math.deg(math.atan2(delta.Y, delta.X))
 			segment.Visible = true
