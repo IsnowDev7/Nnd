@@ -74,10 +74,19 @@ LiquidGlass:CreateKeySystem({
             Source = function()
                 return game:GetService("Players").LocalPlayer.leaderstats.Cash.Value
             end,
+            Interval = 0.5,
         })
 
-        -- Optional manual update:
-        -- CashGraph:Push(100)
+        GraphSec:AddGraph({
+            Title = "Eggs",
+            Source = function()
+                return game:GetService("Players").LocalPlayer.leaderstats.Eggs.Value
+            end,
+            Interval = 0.75,
+        })
+
+        -- Any numeric source is supported. Manual samples can be pushed too:
+        -- CashGraph:Push(9480000000000000000)
 
         Window:AddSettingsTab()
     end,

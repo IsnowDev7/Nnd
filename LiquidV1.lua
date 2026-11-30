@@ -6075,7 +6075,7 @@ function Section:AddGraph(a, b)
 	local status = Glass.text({ Parent = box.Content, Text = "Waiting for data...", Level = 2, TextSize = 13, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 18), ZIndex = 9, Truncate = true })
 	status.TextXAlignment = Enum.TextXAlignment.Right
 	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 1, -82), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
-	local segments, markers, data = {}, {}, {}
+	local segments, fillBars, markers, data = {}, {}, {}, {}
 	local viewPct, selected = 1, nil
 	local WINDOW = 32
 
@@ -6084,9 +6084,26 @@ function Section:AddGraph(a, b)
 		Theme.bind(segment, { BackgroundColor3 = "Accent" })
 		return segment
 	end
+	local function makeFillBar()
+		local bar = new("Frame", { Name = "AreaFill", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), ZIndex = 7, Parent = plot })
+		Theme.bind(bar, { BackgroundColor3 = "Accent", BackgroundTransparency = 0.58 })
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.72, 0.92, 0.78)),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.08),
+				NumberSequenceKeypoint.new(0.62, 0.42),
+				NumberSequenceKeypoint.new(1, 0.88),
+			}),
+			Parent = bar,
+		})
+		return bar
+	end
 	local function makeMarker()
 		local marker = Glass.new({ Kind = "Control", Name = "DataPoint", Parent = plot, Radius = 8, Size = UDim2.fromOffset(14, 14), Shadow = false, ZIndex = 12 })
-		Theme.bind(marker.Fill, { BackgroundColor3 = "Accent", BackgroundTransparency = 0.18 })
+		Theme.bind(marker.Fill, { BackgroundColor3 = "Accent", BackgroundTransparency = 0.42 })
+		new("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.42, Parent = marker.Fill })
+		local gloss = new("Frame", { Name = "GlassHighlight", BackgroundColor3 = WHITE, BackgroundTransparency = 0.28, BorderSizePixel = 0, Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(4, 3), ZIndex = 13, Parent = marker.Content })
+		Util.corner(3).Parent = gloss
 		local hit = new("TextButton", { Name = "Hit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(2, 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 14, Parent = marker.Content })
 		return marker, hit
 	end
@@ -6138,6 +6155,24 @@ function Section:AddGraph(a, b)
 			local fraction = (finish == start) and 0 or (i - start) / (finish - start)
 			points[#points + 1] = { Index = i, Position = Vector2.new(fraction * width, height - (data[i] - low) / (high - low) * height) }
 		end
+		-- Draw a dense vertical curtain under the line.  Sampling the line into
+		-- narrow bars keeps the area fill compatible with executors that do not
+		-- support Path2D while still producing a continuous chart silhouette.
+		local barCount = math.clamp(math.floor(width / 4), 24, 120)
+		for n = 1, barCount do
+			local bar = fillBars[n] or makeFillBar()
+			fillBars[n] = bar
+			local x = ((n - 0.5) / barCount) * width
+			local scaled = (#points <= 1) and 1 or (x / math.max(width, 1)) * (#points - 1) + 1
+			local left = math.clamp(math.floor(scaled), 1, #points)
+			local right = math.clamp(left + 1, 1, #points)
+			local blend = math.clamp(scaled - left, 0, 1)
+			local top = points[left].Position.Y + (points[right].Position.Y - points[left].Position.Y) * blend
+			bar.Size = UDim2.fromOffset(math.max(3, width / barCount + 1), math.max(1, height - top))
+			bar.Position = UDim2.fromOffset(x, top)
+			bar.Visible = true
+		end
+		for n = barCount + 1, #fillBars do fillBars[n].Visible = false end
 		for i = 1, #points - 1 do
 			local segment = segments[i] or makeSegment()
 			segments[i] = segment
@@ -6165,7 +6200,7 @@ function Section:AddGraph(a, b)
 			marker.X, marker.Y = point.Position.X, point.Position.Y
 			marker.Glass.Root.Position = UDim2.fromOffset(point.Position.X, point.Position.Y)
 			marker.Glass.Root.Visible = true
-			marker.Glass.Fill.BackgroundTransparency = point.Index == selected and 0.02 or 0.18
+				marker.Glass.Fill.BackgroundTransparency = point.Index == selected and 0.16 or 0.42
 		end
 		for i = #points + 1, #markers do markers[i].Glass.Root.Visible = false end
 		status.Text = selected and ("Value: " .. tostring(math.floor(data[selected] * 100 + 0.5) / 100)) or (viewPct > 0.98 and "LIVE  •  " .. tostring(math.floor(data[count] * 100 + 0.5) / 100) or "PAST  •  " .. tostring(math.floor(data[start] * 100 + 0.5) / 100))
