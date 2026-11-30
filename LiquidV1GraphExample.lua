@@ -1,5 +1,5 @@
 local LiquidGlass = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/LiquidV1.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/725ff0977a978ce6c4fcf4be0cb04106c8e3e59f/LiquidV1.lua"
 ))()
 
 LiquidGlass:CreateKeySystem({
