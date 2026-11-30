@@ -1,5 +1,5 @@
 local LiquidGlass = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/134d1a9286aea689f99808e0a1f0da3f1275b1e1/LiquidV1.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/787fa5a/LiquidV1.lua"
 ))()
 
 LiquidGlass:CreateKeySystem({
@@ -17,8 +17,24 @@ LiquidGlass:CreateKeySystem({
     AutoReconnect = true,
 
     OnVerified = function(result, key)
+        local RunService = game:GetService("RunService")
+        local frameCount = 0
+        local elapsed = 0
+        local currentFPS = 60
+
+        RunService.RenderStepped:Connect(function(deltaTime)
+            frameCount += 1
+            elapsed += deltaTime
+
+            if elapsed >= 0.25 then
+                currentFPS = math.clamp(math.floor(frameCount / elapsed + 0.5), 1, 240)
+                frameCount = 0
+                elapsed = 0
+            end
+        end)
+
         local Window = LiquidGlass:CreateWindow({
-            Title = "Cash Statistics",
+            Title = "FPS Performance",
             Theme = "Darkest",
             Navigation = "TabBar",
             Resizable = false,
@@ -36,16 +52,12 @@ LiquidGlass:CreateKeySystem({
             Icon = "activity",
         })
 
-        local CashSection = Stats:AddSection("Cash")
+        local StatsSection = Stats:AddSection("FPS")
 
-        CashSection:AddGraph({
-            Title = "Cash",
+        StatsSection:AddGraph({
+            Title = "FPS",
             Source = function()
-                local player = game:GetService("Players").LocalPlayer
-                local leaderstats = player and player:FindFirstChild("leaderstats")
-                local cash = leaderstats and leaderstats:FindFirstChild("Cash")
-
-                return cash and cash.Value or 0
+                return currentFPS
             end,
             Interval = 0.5,
         })
