@@ -6064,180 +6064,127 @@ local function graphNumber(value)
 end
 
 function Section:AddGraph(a, b)
-	-- A large generic statistics panel: history can be reviewed with the slider,
-	-- and every plotted glass point can be clicked for its exact value.
+	-- Live line graph with smooth curve nodes and a continuous fading curtain.
+	-- The graph intentionally has no value readout, history slider, or tooltip.
 	local o = type(a) == "table" and a or { Title = a }
 	local el = self:_element(o, "Graph")
-	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 286), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
+	local holder = new("Frame", { Name = "GraphHolder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 220), LayoutOrder = 10, ZIndex = 6, Parent = el.Row.Body })
 	local box = Glass.new({ Kind = "Control", Name = "GraphBox", Parent = holder, Radius = 14, Size = UDim2.fromScale(1, 1), Shadow = false, ZIndex = 6 })
 	Theme.bind(box.Fill, { BackgroundColor3 = "BoxFill", BackgroundTransparency = "BoxFillT" })
+	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
+	local curtain = new("Folder", { Name = "Curtain", Parent = plot })
+	local lineLayer = new("Folder", { Name = "Line", Parent = plot })
+	local dotLayer = new("Folder", { Name = "Nodes", Parent = plot })
+	local data, beams, segments, dots = {}, {}, {}, {}
+	local accent = Color3.fromRGB(74, 222, 128)
+	local dark = Color3.fromRGB(13, 17, 23)
 
-	local status = Glass.text({ Parent = box.Content, Text = "Waiting for data...", Level = 2, TextSize = 13, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 18), ZIndex = 9, Truncate = true })
-	status.TextXAlignment = Enum.TextXAlignment.Right
-	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 1, -82), ClipsDescendants = true, ZIndex = 7, Parent = box.Content })
-	local segments, fillBars, markers, data = {}, {}, {}, {}
-	local viewPct, selected = 1, nil
-	local WINDOW = 32
-
-	local function makeSegment()
-		local segment = new("Frame", { Name = "Segment", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 8, Parent = plot })
-		Theme.bind(segment, { BackgroundColor3 = "Accent" })
-		return segment
-	end
-	local function makeFillBar()
-		local bar = new("Frame", { Name = "AreaFill", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), ZIndex = 7, Parent = plot })
-		Theme.bind(bar, { BackgroundColor3 = "Accent", BackgroundTransparency = 0.58 })
-		new("UIGradient", {
-			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.72, 0.92, 0.78)),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.08),
-				NumberSequenceKeypoint.new(0.62, 0.42),
-				NumberSequenceKeypoint.new(1, 0.88),
-			}),
-			Parent = bar,
-		})
-		return bar
-	end
-	local function makeMarker()
-		local marker = Glass.new({ Kind = "Control", Name = "DataPoint", Parent = plot, Radius = 8, Size = UDim2.fromOffset(14, 14), Shadow = false, ZIndex = 12 })
-		Theme.bind(marker.Fill, { BackgroundColor3 = "Accent", BackgroundTransparency = 0.42 })
-		new("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.42, Parent = marker.Fill })
-		local gloss = new("Frame", { Name = "GlassHighlight", BackgroundColor3 = WHITE, BackgroundTransparency = 0.28, BorderSizePixel = 0, Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(4, 3), ZIndex = 13, Parent = marker.Content })
-		Util.corner(3).Parent = gloss
-		local hit = new("TextButton", { Name = "Hit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(2, 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 14, Parent = marker.Content })
-		return marker, hit
+	local function cubic(p0, p1, p2, p3, t)
+		local u = 1 - t
+		return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t)
 	end
 
-	local detail = Glass.new({ Kind = "Surface", Name = "PointDetail", Parent = box.Content, Radius = 10, Size = UDim2.fromOffset(176, 54), Position = UDim2.fromOffset(14, 42), Shadow = false, ZIndex = 30 })
-	detail.Root.Visible = false
-	local detailText = Glass.text({ Parent = detail.Content, Text = "", TextSize = 12, Position = UDim2.fromOffset(10, 7), Size = UDim2.new(1, -20, 1, -14), ZIndex = 31, Wrap = true })
-
-	local track = new("Frame", { Name = "Timeline", BackgroundTransparency = 1, Position = UDim2.new(0, 14, 1, -38), Size = UDim2.new(1, -28, 0, 22), ZIndex = 15, Parent = box.Content })
-	local rail = new("Frame", { Name = "Rail", BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.5, -2), Size = UDim2.new(1, -54, 0, 4), ZIndex = 15, Parent = track }, { Util.corner(2) })
-	Theme.bind(rail, { BackgroundColor3 = "Track", BackgroundTransparency = "TrackT" })
-	local fill = new("Frame", { Name = "Fill", BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, 0), ZIndex = 16, Parent = rail }, { Util.corner(2) })
-	Theme.bind(fill, { BackgroundColor3 = "Accent" })
-	local thumb = Glass.new({ Kind = "Control", Name = "Thumb", Parent = rail, Radius = 9, Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Shadow = false, ZIndex = 18 })
-	Theme.bind(thumb.Fill, { BackgroundColor3 = "Accent", BackgroundTransparency = 0.12 })
-	local sliderHit = new("TextButton", { Name = "SliderHit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(1, 54, 1, 0), ZIndex = 20, Parent = track })
-	local mode = Glass.text({ Parent = track, Text = "LIVE", Level = 2, TextSize = 11, Position = UDim2.new(1, -48, 0, 0), Size = UDim2.fromOffset(48, 22), ZIndex = 20, XAlign = Enum.TextXAlignment.Right })
-
-	local function setSlider(pct)
-		viewPct = math.clamp(pct, 0, 1)
-		fill.Size = UDim2.new(viewPct, 0, 1, 0)
-		thumb.Root.Position = UDim2.new(viewPct, 0, 0.5, 0)
-		mode.Text = viewPct > 0.98 and "LIVE" or "PAST"
-		if viewPct > 0.98 then
-			selected = nil
-			detail.Root.Visible = false
-		end
-	end
-
-	local function showDetail(sample, x, y)
-		selected = sample
-		detailText.Text = "Value: " .. tostring(math.floor(data[sample] * 100 + 0.5) / 100) .. "\nSelected history point"
-		detail.Root.Position = UDim2.fromOffset(math.clamp(x + 12, 8, math.max(8, holder.AbsoluteSize.X - 184)), math.clamp(y - 42, 38, math.max(38, holder.AbsoluteSize.Y - 62)))
-		detail.Root.Visible = true
+	local function makeRect(parent, name, z)
+		return new("Frame", { Name = name, BorderSizePixel = 0, ZIndex = z, Parent = parent })
 	end
 
 	local function draw()
 		local width, height, count = plot.AbsoluteSize.X, plot.AbsoluteSize.Y, #data
-		if count < 1 or width <= 0 or height <= 0 then return end
-		local visible = math.min(WINDOW, count)
-		local maxStart = math.max(0, count - visible)
-		local start = math.floor(viewPct * maxStart + 0.5) + 1
-		local finish = math.min(count, start + visible - 1)
-		local low, high = math.huge, -math.huge
-		for i = start, finish do low, high = math.min(low, data[i]), math.max(high, data[i]) end
-		-- Keep positive counters anchored to zero. Dynamic min/max scaling can
-		-- make an always-increasing Cash or Eggs line look frozen because every
-		-- sample is normalized into the same diagonal shape.
-		if low >= 0 then low = 0 end
-		if high - low < 1e-9 then high = low + 1 end
-		local points = {}
-		for i = start, finish do
-			local fraction = (finish == start) and 0 or (i - start) / (finish - start)
-			points[#points + 1] = { Index = i, Position = Vector2.new(fraction * width, height - (data[i] - low) / (high - low) * height) }
+		if width <= 0 or height <= 0 or count == 0 then return end
+		local lo, hi = math.huge, -math.huge
+		for _, value in ipairs(data) do
+			lo, hi = math.min(lo, value), math.max(hi, value)
 		end
-		-- A static source may only have one sample when the panel first opens.
-		-- Duplicate that sample for rendering so the user still gets a visible
-		-- horizontal line and curtain immediately instead of an empty chart.
-		if #points == 1 then
-			points[2] = { Index = points[1].Index, Position = Vector2.new(width, points[1].Position.Y) }
+		if lo >= 0 then lo = 0 end
+		if hi - lo < 1e-9 then hi = lo + 1 end
+
+		local points = table.create(count)
+		for i, value in ipairs(data) do
+			local x = count == 1 and width or (i - 1) / (count - 1) * width
+			local y = height - math.clamp((value - lo) / (hi - lo), 0.04, 0.96) * height
+			points[i] = Vector2.new(x, y)
 		end
-		-- Draw a dense vertical curtain under the line.  Sampling the line into
-		-- narrow bars keeps the area fill compatible with executors that do not
-		-- support Path2D while still producing a continuous chart silhouette.
-		local barCount = math.clamp(math.floor(width / 4), 24, 120)
-		for n = 1, barCount do
-			local bar = fillBars[n] or makeFillBar()
-			fillBars[n] = bar
-			local x = ((n - 0.5) / barCount) * width
-			local scaled = (#points <= 1) and 1 or (x / math.max(width, 1)) * (#points - 1) + 1
-			local left = math.clamp(math.floor(scaled), 1, #points)
-			local right = math.clamp(left + 1, 1, #points)
-			local blend = math.clamp(scaled - left, 0, 1)
-			local top = points[left].Position.Y + (points[right].Position.Y - points[left].Position.Y) * blend
-			bar.Size = UDim2.fromOffset(math.max(3, width / barCount + 1), math.max(1, height - top))
-			bar.Position = UDim2.fromOffset(x, top)
-			bar.Visible = true
+
+		local curve = {}
+		if count == 1 then
+			curve[1], curve[2] = points[1], Vector2.new(width, points[1].Y)
+		else
+			for i = 1, count - 1 do
+				local p0, p1 = points[math.max(1, i - 1)], points[i]
+				local p2, p3 = points[i + 1], points[math.min(count, i + 2)]
+				local c1 = p1 + (p2 - p0) * 0.16
+				local c2 = p2 - (p3 - p1) * 0.16
+				for step = 0, 7 do
+					if i > 1 and step == 0 then continue end
+					curve[#curve + 1] = cubic(p1, c1, c2, p2, step / 7)
+				end
+			end
 		end
-		for n = barCount + 1, #fillBars do fillBars[n].Visible = false end
-		for i = 1, #points - 1 do
-			local segment = segments[i] or makeSegment()
+
+		for i, point in ipairs(curve) do
+			local beam = beams[i] or makeRect(curtain, "Beam", 7)
+			beams[i] = beam
+			beam.BackgroundColor3 = accent
+			beam.Size = UDim2.fromOffset(2, math.max(1, height - point.Y))
+			beam.Position = UDim2.fromOffset(point.X, point.Y)
+			beam.Visible = true
+			local gradient = beam:FindFirstChildOfClass("UIGradient")
+			if not gradient then gradient = new("UIGradient", { Rotation = 90, Parent = beam }) end
+			gradient.Color = ColorSequence.new(accent, dark)
+			gradient.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.35),
+				NumberSequenceKeypoint.new(0.45, 0.78),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
+		for i = #curve + 1, #beams do beams[i].Visible = false end
+
+		for i = 1, #curve - 1 do
+			local segment = segments[i] or makeRect(lineLayer, "Segment", 9)
 			segments[i] = segment
-			local from, to = points[i].Position, points[i + 1].Position
+			local from, to = curve[i], curve[i + 1]
 			local delta = to - from
-			segment.Size = UDim2.fromOffset(delta.Magnitude + 1.5, 3.5)
+			segment.BackgroundColor3 = accent
+			segment.Size = UDim2.fromOffset(delta.Magnitude + 1.5, 3.2)
 			segment.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+			segment.AnchorPoint = Vector2.new(0.5, 0.5)
 			segment.Rotation = math.deg(math.atan2(delta.Y, delta.X))
 			segment.Visible = true
 		end
-		for i = #points, #segments do segments[i].Visible = false end
+		for i = #curve, #segments do segments[i].Visible = false end
+
 		for i, point in ipairs(points) do
-			local marker = markers[i]
-			if not marker then
-				local glass, hit = makeMarker()
-				marker = { Glass = glass, Hit = hit }
-				marker.HitConnection = marker.Hit.Activated:Connect(function()
-					if marker.Sample then
-						showDetail(marker.Sample, marker.X, marker.Y)
-					end
-				end)
-				markers[i] = marker
-			end
-			marker.Sample = point.Index
-			marker.X, marker.Y = point.Position.X, point.Position.Y
-			marker.Glass.Root.Position = UDim2.fromOffset(point.Position.X, point.Position.Y)
-			marker.Glass.Root.Visible = true
-				marker.Glass.Fill.BackgroundTransparency = point.Index == selected and 0.16 or 0.42
+			local dot = dots[i] or makeRect(dotLayer, "Node", 10)
+			dots[i] = dot
+			local size = i == count and 9 or 7
+			dot.Size = UDim2.fromOffset(size, size)
+			dot.Position = UDim2.fromOffset(point.X, point.Y)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.BackgroundColor3 = accent
+			dot.Visible = true
+			if not dot:FindFirstChildOfClass("UICorner") then Util.corner(8).Parent = dot end
 		end
-		for i = #points + 1, #markers do markers[i].Glass.Root.Visible = false end
-		status.Text = selected and ("Value: " .. tostring(math.floor(data[selected] * 100 + 0.5) / 100)) or (viewPct > 0.98 and "LIVE  •  " .. tostring(math.floor(data[count] * 100 + 0.5) / 100) or "PAST  •  " .. tostring(math.floor(data[start] * 100 + 0.5) / 100))
+		for i = count + 1, #dots do dots[i].Visible = false end
 	end
 
-	local function sliderPct(x)
-		return math.clamp((x - rail.AbsolutePosition.X) / math.max(rail.AbsoluteSize.X, 1), 0, 1)
+	function el:Push(value)
+		local number = graphNumber(value)
+		if not number then return end
+		data[#data + 1] = number
+		if #data > 120 then table.remove(data, 1) end
+		draw()
 	end
-	Motion.drag(sliderHit, { began = function(p) setSlider(sliderPct(p.X)); draw() end, moved = function(p) setSlider(sliderPct(p.X)); draw() end })
-	plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
-		function el:Push(value)
-			local number = graphNumber(value)
-			if not number then return end
-			data[#data + 1] = number
-			-- Redraw immediately, including the first sample, so live values do
-			-- not wait for a resize event or a later slider interaction.
-			draw()
-		end
+
 	if type(o.Source) == "function" then
 		task.spawn(function()
 			while not Library.Unloaded and holder.Parent do
 				local ok, value = pcall(o.Source)
 				if ok then el:Push(value) end
-				task.wait(o.Interval or 0.5)
+				task.wait(math.max(0.05, tonumber(o.Interval) or 0.5))
 			end
 		end)
 	end
+	plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
 	task.defer(draw)
 	return el
 end
