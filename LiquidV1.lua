@@ -7711,6 +7711,7 @@ end
 --    Theme/KeySystemTheme, Changelog (any content, see below), ChangelogFirst (bool), ChangelogTitle,
 --    Logo (true = game icon, or an image URL / rbxassetid for the changelog),
 --    OnVerified(result, key), OnGetKey(link), OnClose()
+--    Mode = "Custom" uses Keys = { "KEY-1", "KEY-2" } and an optional GetKeyLink.
 --
 -- Changelog can be:
 --   "one line of text"
@@ -7735,6 +7736,15 @@ function Library:CreateKeySystem(o)
 	end
 	Library:SetTheme(keyTheme)
 	local SDK_URL = "https://jnkie.com/sdk/library.lua"
+	local customMode = type(o.Mode) == "string" and o.Mode:lower() == "custom"
+	local customKeys = {}
+	if customMode and type(o.Keys) == "table" then
+		for _, value in ipairs(o.Keys) do
+			if type(value) == "string" then
+				customKeys[value] = true
+			end
+		end
+	end
 	local LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec nunc leo, molestie nec ex non, finibus finibus nibh. Praesent nec ante sit amet augue sodales fringilla eget id ipsum. Sed egestas sit amet neque quis cursus. Aenean nisi ante, condimentum ut tincidunt quis, venenatis nec mauris."
 	local RED = Color3.fromRGB(255, 69, 58)
 	local GREEN = Color3.fromRGB(48, 209, 88)
@@ -8110,6 +8120,19 @@ function Library:CreateKeySystem(o)
 			if ks.Busy or ks.Closed then
 				return
 			end
+			if customMode then
+				local link = type(o.GetKeyLink) == "string" and o.GetKeyLink or nil
+				if link and link ~= "" then
+					if setclipboard then
+						pcall(setclipboard, link)
+					end
+					status("Key link copied. Open it in your browser.", GREEN)
+					Util.fire(o.OnGetKey, link)
+				else
+					status("No key link is available.", RED)
+				end
+				return
+			end
 			ks.Busy = true
 			getBtn.Label.Text = "Getting link..."
 			status("Creating key link...")
@@ -8153,6 +8176,34 @@ function Library:CreateKeySystem(o)
 			continueBtn.Label.Text = "Checking..."
 			status("Checking key...")
 			task.spawn(function()
+				if customMode then
+					if not customKeys[key] then
+						idle()
+						status("Invalid key.", RED)
+						return
+					end
+					idle()
+					local res = { valid = true, mode = "Custom" }
+					ks.Result, ks.Key = res, key
+					saveKey(key, remember)
+					status("Key accepted.", GREEN)
+					if auto then
+						if o.Changelog then
+							showChangelog(finish)
+						else
+							finish()
+						end
+						return
+					end
+					fadeCapsule(getBtn, false, 0.25)
+					fadeCapsule(continueBtn, false, 0.25)
+					task.delay(0.25, function()
+						if not ks.Closed then
+							fadeCapsule(proceedBtn, true, 0.25)
+						end
+					end)
+					return
+				end
 				local lib, err = sdk()
 				if not lib then
 					idle()
@@ -8196,6 +8247,9 @@ function Library:CreateKeySystem(o)
 		continueBtn = capsule(holder, { Title = "Continue", Variant = "Large", Width = UDim.new(0, 40), LayoutOrder = 2 }, "destructive", function()
 			verify(false)
 		end)
+		if customMode and (type(o.GetKeyLink) ~= "string" or o.GetKeyLink == "") then
+			getBtn.Root.Visible = false
+		end
 
 		field.Box.FocusLost:Connect(function(enter)
 			if enter then

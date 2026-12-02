@@ -1,0 +1,42 @@
+local Library = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/main/LiquidV1.lua"
+))()
+
+Library:CreateKeySystem({
+    Mode = "Custom",
+    Title = "My Script",
+    Subtitle = "Enter your key",
+    Description = "Use a valid key to continue.",
+    Icon = "key",
+    Image = "https://i.imgur.com/kd65fBV.jpeg",
+    Remember = true,
+
+    Keys = {
+        "FREE-1234",
+        "VIP-5678",
+    },
+
+    GetKeyLink = "https://discord.gg/yourserver",
+
+    OnVerified = function(result, key)
+        print("Verified custom key:", key)
+        print("Verification mode:", result.mode)
+
+        local Window = Library:CreateWindow({
+            Title = "My Script",
+            Theme = "Darkest",
+        })
+
+        local Tab = Window:AddTab({
+            Title = "Main",
+            Icon = "home",
+        })
+
+        local Section = Tab:AddSection("Main")
+
+        Section:AddParagraph({
+            Title = "Authenticated",
+            Content = "Your custom key was accepted.",
+        })
+    end,
+})
