@@ -1,5 +1,5 @@
 local Library = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/3bb617d/LiquidV1.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/69fa6f7/LiquidV1.lua"
 ))()
 
 Library:CreateKeySystem({
