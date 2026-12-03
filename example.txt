@@ -38,5 +38,7 @@ Library:CreateKeySystem({
             Title = "Authenticated",
             Content = "Your custom key was accepted.",
         })
+
+        Window:AddSettingsTab()
     end,
 })
