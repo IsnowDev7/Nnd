@@ -3526,6 +3526,35 @@ function Window:AddTab(o, icon)
 end
 Window.CreateTab = Window.AddTab
 
+function Window:AddHomeTab(o)
+	o = o or {}
+	for _, existing in ipairs(self.Tabs) do
+		if existing._isHome then
+			return existing
+		end
+	end
+
+	local tab = self:AddTab({
+		Title = o.Title or "Home",
+		Icon = o.Icon or "home",
+	})
+	tab._isHome = true
+
+	-- Keep Home first even when the method is called after other tabs exist.
+	if tab.Index ~= 1 then
+		table.remove(self.Tabs, tab.Index)
+		table.insert(self.Tabs, 1, tab)
+		for index, item in ipairs(self.Tabs) do
+			item.Index = index
+			if item.Button then
+				item.Button.LayoutOrder = index
+			end
+		end
+	end
+
+	return tab
+end
+
 function Window:SelectTab(t, instant)
 	local tab = type(t) == "number" and self.Tabs[t] or t
 	if not tab or tab == self.ActiveTab then

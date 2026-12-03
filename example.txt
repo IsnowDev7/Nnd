@@ -27,6 +27,8 @@ Library:CreateKeySystem({
             Theme = "Darkest",
         })
 
+        Window:AddHomeTab()
+
         local Tab = Window:AddTab({
             Title = "Main",
             Icon = "home",
