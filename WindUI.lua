@@ -25899,8 +25899,8 @@ local e=b.Tween
 local f={
 Size=UDim2.new(0,300,1,-156),
 SizeLower=UDim2.new(0,300,1,-56),
-UICorner=18,
-UIPadding=14,
+UICorner=26,
+UIPadding=18,
 
 Holder=nil,
 NotificationIndex=0,
@@ -25952,7 +25952,7 @@ BackgroundImageTransparency=g.BackgroundImageTransparency,
 Duration=g.Duration or 5,
 Color=g.Color,
 Buttons=g.Buttons or{},
-CanClose=g.CanClose~=false,
+CanClose=g.CanClose==true,
 UIElements={},
 Closed=false,
 }
@@ -26002,7 +26002,7 @@ g.Window,
 "Notification",
 h.IconThemed
 )
-i.Size=UDim2.new(0,26,0,26)
+i.Size=UDim2.new(0,28,0,28)
 i.Position=UDim2.new(0,f.UIPadding,0,f.UIPadding)
 if h.Color then
 for _,x in ipairs(i:GetDescendants()) do
@@ -26076,7 +26076,7 @@ TextWrapped=true,
 TextXAlignment="Left",
 RichText=true,
 BackgroundTransparency=1,
-TextSize=18,
+TextSize=20,
 ThemeTag={
 TextColor3="NotificationTitle",
 TextTransparency="NotificationTitleTransparency",
@@ -26098,7 +26098,7 @@ TextXAlignment="Left",
 RichText=true,
 BackgroundTransparency=1,
 
-TextSize=15,
+TextSize=16,
 ThemeTag={
 TextColor3="NotificationContent",
 TextTransparency="NotificationContentTransparency",
@@ -26111,7 +26111,7 @@ end
 
 if #h.Buttons>0 then
 local btnRow=d("Frame",{
-Size=UDim2.new(1,0,0,36),
+Size=UDim2.new(1,0,0,40),
 BackgroundTransparency=1,
 LayoutOrder=99,
 Parent=p,
@@ -26130,7 +26130,7 @@ end
 if bt.Close~=false then
 h:Close()
 end
-end,bt.Variant or"Secondary",btnRow)
+end,bt.Variant or"Secondary",btnRow).Size=UDim2.new(1/#h.Buttons,-4,1,0)
 end
 end
 
@@ -32015,8 +32015,7 @@ ImageColor3="ProgressBar",
 
 ao.UIElements.Bar=aa.NewRoundFrame(99,"Squircle",{
 Name="Bar",
-Size=UDim2.new(1,0,0,6),
-Position=UDim2.new(0,0,0.5,-3),
+Size=UDim2.new(1,ao.ShowValue and-(ao.ValueWidth+8)or 0,0,6),
 ClipsDescendants=true,
 ImageTransparency=0.9,
 ThemeTag={
@@ -32029,24 +32028,18 @@ ao.UIElements.Fill,
 
 ao.UIElements.Value=ac("TextLabel",{
 Name="Value",
-Size=UDim2.new(0,ao.ValueWidth,0,32),
-BackgroundColor3=Color3.new(1,1,1),
-BackgroundTransparency=0,
+Size=UDim2.new(0,ao.ValueWidth,0,20),
+BackgroundTransparency=1,
 FontFace=Font.new(aa.Font,Enum.FontWeight.Medium),
 Text=GetValueText(ao.Value.Default,GetRatio(ao.Value.Default)),
-TextSize=18,
-TextTransparency=0,
+TextSize=14,
+TextTransparency=0.25,
 TextTruncate="AtEnd",
-TextXAlignment="Center",
+TextXAlignment="Right",
 Visible=ao.ShowValue,
-ZIndex=3,
 ThemeTag={
 TextColor3="ProgressBarText",
 },
-}, {
-ac("UICorner",{
-CornerRadius=UDim.new(1,0),
-}),
 })
 
 ao.UIElements.Container=ac("Frame",{
@@ -32057,20 +32050,15 @@ AnchorPoint=Vector2.new(1,ag.Window.NewElements and 0 or 0.5),
 BackgroundTransparency=1,
 Parent=ao.ProgressBarFrame.UIElements.Main,
 },{
+ac("UIListLayout",{
+Padding=UDim.new(0,8),
+FillDirection="Horizontal",
+HorizontalAlignment="Right",
+VerticalAlignment="Center",
+}),
 ao.UIElements.Bar,
 ao.UIElements.Value,
 })
-
-local function PositionValue(ap)
-if not ao.ShowValue or not ao.UIElements.Value then
-return
-end
-
-local aq=math.clamp(ap*ao.Width,ao.ValueWidth/2,ao.Width-ao.ValueWidth/2)
-ao.UIElements.Value.Position=UDim2.fromOffset(aq-ao.ValueWidth/2,2)
-end
-
-PositionValue(GetRatio(ao.Value.Default))
 
 if ao.Indeterminate then
 local ap=ad(
@@ -32114,7 +32102,6 @@ end
 end
 
 ao.UIElements.Value.Text=GetValueText(ar,as)
-PositionValue(as)
 
 return ar
 end
