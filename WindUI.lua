@@ -27267,15 +27267,15 @@ local am={}
 
 local an
 
-local ao=(ag.KeySystem.Thumbnail and ag.KeySystem.Thumbnail.Width)or 200
+local ao=(ag.KeySystem.Thumbnail and ag.KeySystem.Thumbnail.Width)or 230
 
-local ap=430
+local ap=520
 if ag.KeySystem.Thumbnail and ag.KeySystem.Thumbnail.Image then
-ap=430+(ao/2)
+ap=520+(ao/2)
 end
 
-al.UIElements.Main.AutomaticSize="Y"
-al.UIElements.Main.Size=UDim2.new(0,ap,0,0)
+al.UIElements.Main.AutomaticSize="None"
+al.UIElements.Main.Size=UDim2.new(0,ap,0,470)
 
 local aq
 
@@ -27341,6 +27341,12 @@ as,
 local av=af("Enter Key","key",nil,"Input",function(av)
 an=av
 end)
+if av.Frame then
+ av.Frame.ImageTransparency=0.22
+ local inputCorner=Instance.new("UICorner")
+ inputCorner.CornerRadius=UDim.new(1,0)
+ inputCorner.Parent=av.Frame
+end
 
 local aw
 if ag.KeySystem.Note and ag.KeySystem.Note~=""then
@@ -27442,21 +27448,28 @@ PaddingBottom=UDim.new(0,16),
 
 
 
-local az=ae("Exit","log-out",function()
+local az=ae("Exit","x",function()
 al:Close()()
-end,"Tertiary",ax.Frame)
-
-if ay then
-az.Parent=ay
-az.Size=UDim2.new(0,0,0,42)
-az.Position=UDim2.new(0,10,1,-10)
-az.AnchorPoint=Vector2.new(0,1)
+end,"Tertiary",al.UIElements.Main)
+az.Size=UDim2.new(0,44,0,44)
+az.Position=UDim2.new(1,-18,0,18)
+az.AnchorPoint=Vector2.new(1,0)
+if az.Frame then
+ az.Frame.ImageColor3=Color3.fromRGB(55,55,58)
+ az.Frame.ImageTransparency=0.12
+ local closeCorner=Instance.new("UICorner")
+ closeCorner.CornerRadius=UDim.new(1,0)
+ closeCorner.Parent=az.Frame
 end
 
 if ag.KeySystem.URL then
-ae("Get key","key",function()
+local getKeyButton=ae("Get key","key",function()
 setclipboard(ag.KeySystem.URL)
 end,"Secondary",ax.Frame)
+if getKeyButton.Frame then
+ getKeyButton.Frame.ImageColor3=Color3.fromRGB(58,58,62)
+ getKeyButton.Frame.ImageTransparency=0.12
+end
 end
 
 if ag.KeySystem.API then
@@ -27683,7 +27696,7 @@ task.wait(0.4)
 ai(true)
 end
 
-local aA=ae("Submit","arrow-right",function()
+local aA=ae("Continue","arrow-right",function()
 local aA=tostring(an or"empty")local aB=
 ag.Folder or ag.Title
 
@@ -27741,6 +27754,10 @@ end
 end
 end,"Primary",ax)
 
+if aA.Frame then
+ aA.Frame.ImageColor3=Color3.fromRGB(255,55,65)
+ aA.Frame.ImageTransparency=0
+end
 aA.AnchorPoint=Vector2.new(1,0.5)
 aA.Position=UDim2.new(1,0,0.5,0)
 

@@ -12,6 +12,11 @@ local Window = WindUI:CreateWindow({
     Size = UDim2.fromOffset(580, 460),
 
     KeySystem = {
+        Thumbnail = {
+            Image = "rbxassetid://PUT_IMAGE_ID",
+            Width = 230,
+            Title = "Premium Access",
+        },
         Key = {
             "FREE-1234",
             "VIP-5678",
