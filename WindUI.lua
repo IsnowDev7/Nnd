@@ -26139,18 +26139,14 @@ Size=UDim2.new(1,0,0,0),
 Position=UDim2.new(2,0,1,0),
 AnchorPoint=Vector2.new(0,1),
 AutomaticSize="Y",
-ImageTransparency=0.05,
-ThemeTag={
-ImageColor3="Notification",
-},
+ImageTransparency=0,
+ImageColor3=Color3.new(0,0,0),
 
 },{
 b.NewRoundFrame(f.UICorner,"Squircle",{
 Size=UDim2.new(1,0,1,0),
-ThemeTag={
-ImageColor3="Notification2",
-ImageTransparency="Notification2Transparency",
-},
+ImageColor3=Color3.new(0,0,0),
+ImageTransparency=1,
 }),
 d("Frame",{
 Position=UDim2.new(0,0,0,-6),
@@ -39190,10 +39186,23 @@ S,
 local U={}
 
 for V,W in next,N.Buttons do
+if W.Stacked then
+local stackRow=ao("Frame",{
+Size=UDim2.new(1,0,0,36),
+AutomaticSize="None",
+BackgroundTransparency=1,
+Parent=O.UIElements.Main,
+LayoutOrder=5+V,
+})
+local X=ar(W.Title,W.Icon,W.Callback,W.Variant,stackRow,O,true)
+table.insert(U,X)
+X.Size=UDim2.new(1,0,1,0)
+else
 local X=
 ar(W.Title,W.Icon,W.Callback,W.Variant,T,O,true)
 table.insert(U,X)
 X.Size=UDim2.new(1,0,1,0)
+end
 end
 
 
@@ -39281,6 +39290,15 @@ L=false
 aw:Destroy()
 end,
 Variant="Primary",
+},
+{
+Title="Minimize",
+Callback=function()
+L=false
+aw:Close()
+end,
+Variant="Secondary",
+Stacked=true,
 },
 },
 }
