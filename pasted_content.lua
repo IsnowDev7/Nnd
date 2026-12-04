@@ -1,54 +1,41 @@
 local HttpService = game:GetService("HttpService")
 
-local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/Nnd/main/WindUI.lua"))()
+local WindUI = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/main/WindUI.lua"
+))()
 
----------------------------------------------------------------
--- 1) Key system. The hub opens only after a valid key.
----------------------------------------------------------------
-WindUI:KeySystem({
-	Mode = "Custom",                      -- or "Junkie" with Service / Identifier / ScriptId
-	Keys = { "FREE-1234", "VIP-5678" },   -- or use Validate = function(key) ... end
-	Title = "My Hub",
-	Subtitle = "key system",
-	Description = "Enter your key to unlock the hub. Get a key from our Discord.",
-	Icon = "book-open",
-	Image = "rbxassetid://PUT_IMAGE_ID",  -- optional, big panel on the left
-	GetKeyLink = "https://discord.gg/yourserver",
-	Remember = true,
-	OnVerified = function(result, key)
-		startHub()
-	end,
+local Window = WindUI:CreateWindow({
+    Title = "My Hub",
+    Icon = "book-open",
+    Author = "by you",
+    Folder = "MyHub",
+    Size = UDim2.fromOffset(580, 460),
+
+    KeySystem = {
+        Key = {
+            "FREE-1234",
+            "VIP-5678",
+        },
+        SaveKey = true,
+        Title = "My Hub",
+        Note = "Enter your key to unlock the hub.",
+        URL = "https://discord.gg/yourserver",
+    },
 })
 
----------------------------------------------------------------
--- 2) Hub
----------------------------------------------------------------
-function startHub()
-	local Window = WindUI:CreateWindow({
-		Title = "My Hub",
-		Icon = "book-open",
-		Author = "by you",
-		Folder = "MyHub",
-		Size = UDim2.fromOffset(580, 460),
-	})
+Window:EditOpenButton({
+    Title = "WindUI",
+    Icon = "book-open",
+    CornerRadius = UDim.new(1, 0),
+    StrokeThickness = 1,
+    OnlyMobile = false,
+    Enabled = true,
+    Draggable = true,
+})
 
-	-- Open button: thin light stroke, solid black pill
-	-- Add Color = ColorSequence.new(...) for a gradient stroke instead.
-	Window:EditOpenButton({
-		Title = "WindUI",
-		Icon = "book-open",
-		CornerRadius = UDim.new(1, 0),
-		StrokeThickness = 1,
-		OnlyMobile = false,
-		Enabled = true,
-		Draggable = true,
-	})
-
-	-- Close button: the Close Window dialog appears first.
-	-- Set IgnoreAlerts = true in CreateWindow to skip it.
-	Window:OnClose(function()
-		print("Window closed")
-	end)
+Window:OnClose(function()
+    print("Window closed")
+end)
 
 	local Main = Window:Tab({ Title = "Main", Icon = "home" })
 	local Features = Main:Section({ Title = "Features" })
@@ -180,4 +167,3 @@ function startHub()
 	})
 
 	Window:SelectTab(1)
-end
