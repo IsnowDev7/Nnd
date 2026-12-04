@@ -27342,7 +27342,7 @@ local av=af("Enter Key","key",nil,"Input",function(av)
 an=av
 end)
 if av.Frame then
- av.Frame.ImageTransparency=0.22
+ av.Frame.BackgroundTransparency=0.22
  local inputCorner=Instance.new("UICorner")
  inputCorner.CornerRadius=UDim.new(1,0)
  inputCorner.Parent=av.Frame
@@ -27455,8 +27455,8 @@ az.Size=UDim2.new(0,44,0,44)
 az.Position=UDim2.new(1,-18,0,18)
 az.AnchorPoint=Vector2.new(1,0)
 if az.Frame then
- az.Frame.ImageColor3=Color3.fromRGB(55,55,58)
- az.Frame.ImageTransparency=0.12
+ az.Frame.BackgroundColor3=Color3.fromRGB(55,55,58)
+ az.Frame.BackgroundTransparency=0.12
  local closeCorner=Instance.new("UICorner")
  closeCorner.CornerRadius=UDim.new(1,0)
  closeCorner.Parent=az.Frame
@@ -27467,8 +27467,8 @@ local getKeyButton=ae("Get key","key",function()
 setclipboard(ag.KeySystem.URL)
 end,"Secondary",ax.Frame)
 if getKeyButton.Frame then
- getKeyButton.Frame.ImageColor3=Color3.fromRGB(58,58,62)
- getKeyButton.Frame.ImageTransparency=0.12
+ getKeyButton.Frame.BackgroundColor3=Color3.fromRGB(58,58,62)
+ getKeyButton.Frame.BackgroundTransparency=0.12
 end
 end
 
@@ -27755,8 +27755,8 @@ end
 end,"Primary",ax)
 
 if aA.Frame then
- aA.Frame.ImageColor3=Color3.fromRGB(255,55,65)
- aA.Frame.ImageTransparency=0
+ aA.Frame.BackgroundColor3=Color3.fromRGB(255,55,65)
+ aA.Frame.BackgroundTransparency=0
 end
 aA.AnchorPoint=Vector2.new(1,0.5)
 aA.Position=UDim2.new(1,0,0.5,0)
