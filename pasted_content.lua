@@ -16,7 +16,7 @@ local Window = WindUI:CreateWindow({
             "FREE-1234",
             "VIP-5678",
         },
-        SaveKey = true,
+        SaveKey = false,
         Title = "My Hub",
         Note = "Enter your key to unlock the hub.",
         URL = "https://discord.gg/yourserver",
