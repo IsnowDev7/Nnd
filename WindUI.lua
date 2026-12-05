@@ -32594,11 +32594,23 @@ ap.UIElements.Menu,
 al("UICorner",{
 CornerRadius=UDim.new(0,aq.MenuCorner),
 }),
-al("UIStroke",{
-Thickness=1,
-ApplyStrokeMode="Border",
-Color=Color3.fromRGB(255,255,255),
-Transparency=0.72,
+ak.NewRoundFrame(aq.MenuCorner-1,"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+ImageTransparency=1,
+ThemeTag={
+ImageColor3="SectionBoxBorder",
+},
+Name="GlassBorder",
+ClipsDescendants=true,
+ZIndex=2,
+},{
+al("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.12),
+NumberSequenceKeypoint.new(1,0.45),
+},
+}),
 }),
 al("UISizeConstraint",{
 MinSize=Vector2.new(170,0),
@@ -33116,6 +33128,8 @@ ap.UIElements.Menu.Visible=true
 ap.UIElements.MenuCanvas.Visible=true
 ap.UIElements.MenuCanvas.Active=true
 ap.UIElements.Menu.Size=UDim2.new(1,0,0,0)
+ap.UIElements.MenuCanvas.GlassBorder.ImageTransparency=1
+am(ap.UIElements.MenuCanvas.GlassBorder,0.1,{ImageTransparency=0.35},Enum.EasingStyle.Quart,Enum.EasingDirection.Out):Play()
 am(ap.UIElements.Menu,0.1,{
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=0,
@@ -33136,6 +33150,7 @@ end
 function as.Close(au)
 ap.Opened=false
 
+am(ap.UIElements.MenuCanvas.GlassBorder,0.25,{ImageTransparency=1},Enum.EasingStyle.Quart,Enum.EasingDirection.Out):Play()
 am(ap.UIElements.Menu,0.25,{
 Size=UDim2.new(1,0,0,0),
 ImageTransparency=1,
@@ -38687,8 +38702,11 @@ ImageTransparency=0,
 },Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 
+aw.UIElements.Main.GlassBorder.ImageTransparency=1
+ap(aw.UIElements.Main.GlassBorder,0.35,{ImageTransparency=0.35},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+
 aw.UIElements.Main.Background.ImageTransparency=1
-ap(aw.UIElements.Main.Background,0.4,{
+ap(aw.UIElements.Main.Background,0.35,{
 
 ImageTransparency=aw.Transparent and av.WindUI.TransparencyValue or 0,
 },Enum.EasingStyle.Exponential,Enum.EasingDirection.Out):Play()
@@ -38752,7 +38770,7 @@ aw.UIElements.Main.Visible=true
 
 
 aw.UIElements.Main:WaitForChild"Main".Visible=true
-ap(aw.UIElements.Main.Main,0.45,{GroupTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(aw.UIElements.Main.Main,0.35,{GroupTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 av.WindUI:ToggleAcrylic(true)
 
@@ -38775,7 +38793,9 @@ av.WindUI:ToggleAcrylic(false)
 
 if aw.UIElements.Main and aw.UIElements.Main:WaitForChild"Main"then
 aw.UIElements.Main.Main.Visible=true
-ap(aw.UIElements.Main.Main,0.24,{GroupTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
+aw.UIElements.Main.GlassBorder.ImageTransparency=0.35
+ap(aw.UIElements.Main.Main,0.35,{GroupTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
+ap(aw.UIElements.Main.GlassBorder,0.35,{ImageTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 end
 
 aw.CanDropdown=false
@@ -38787,10 +38807,10 @@ ImageTransparency=1,
 },Enum.EasingStyle.Quint,Enum.EasingDirection.InOut):Play()
 end
 
-ap(aw.UIElements.Main.Background,0.3,{
+ap(aw.UIElements.Main.Background,0.35,{
 
 ImageTransparency=1,
-},Enum.EasingStyle.Exponential,Enum.EasingDirection.InOut):Play()
+},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 
 
 
