@@ -35920,7 +35920,7 @@ end
 if not aa.CreateDiscordCard then
 function aa.CreateDiscordCard(at,options)
 options=options or{}
-local creator=al.Creator
+local creator=a.load'j'
 local http=game:GetService("HttpService")
 local gui=game:GetService("GuiService")
 local invite=tostring(options.Invite or options.invite or options.Link or options.link or"")
@@ -35956,9 +35956,10 @@ if not url or url==""then return end
 pcall(function()serverImage:SetImage(url,72)end)
 end
 task.spawn(function()
-if not code or code==""or not creator.Request then return end
+local requestFunction=creator.Request or http_request or(syn and syn.request)or request
+if not code or code==""or not requestFunction then return end
 local ok,response=pcall(function()
-return creator.Request({
+return requestFunction({
 Url="https://discord.com/api/v10/invites/"..code.."?with_counts=true",
 Method="GET",
 Headers={
@@ -35967,8 +35968,9 @@ Headers={
 },
 })
 end)
-if not ok or not response or not response.Body then return end
-local decodedOk,payload=pcall(function()return http:JSONDecode(response.Body)end)
+local responseBody=response and(response.Body or response.body)
+if not ok or not responseBody then return end
+local decodedOk,payload=pcall(function()return http:JSONDecode(responseBody)end)
 if not decodedOk or not payload then return end
 local guild=payload.guild or{}
 if guild.name then section:SetTitle(guild.name)end
