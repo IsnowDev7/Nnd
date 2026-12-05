@@ -32668,48 +32668,6 @@ end
 
 local at
 
-local function UpdateSelectedIcon()
-local icon
-
-if ap.Multi and typeof(ap.Value)=="table"then
-for _,value in ipairs(ap.Value)do
-if typeof(value)=="table"and value.Icon then
-icon=value.Icon
-break
-end
-end
-elseif typeof(ap.Value)=="table"then
-icon=ap.Value.Icon
-else
-for _,value in ipairs(ap.Values or{})do
-if typeof(value)=="table"and value.Title==ap.Value then
-icon=value.Icon
-break
-end
-end
-end
-
-if ap.UIElements.DropdownIcon then
-ap.UIElements.DropdownIcon:Destroy()
-ap.UIElements.DropdownIcon=nil
-end
-
-if icon and ap.UIElements.Dropdown then
-local image=ai.Image(
-icon,
-icon,
-0,
-ao.Window.Folder,
-"DropdownSelected",
-true
-)
-image.Size=UDim2.new(0,18,0,18)
-image.LayoutOrder=-999
-image.Parent=ap.UIElements.Dropdown.Frame.Frame
-ap.UIElements.DropdownIcon=image
-end
-end
-
 function as.Display(au)
 local av=ap.Values
 local aw=""
@@ -32741,7 +32699,6 @@ end
 
 if ap.UIElements.Dropdown then
 ap.UIElements.Dropdown.Frame.Frame.TextLabel.Text=(aw==""and"--"or aw)
-UpdateSelectedIcon()
 end
 end
 
