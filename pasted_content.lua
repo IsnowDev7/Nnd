@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/592eee900c892abbd8e34c422f94d0a933fda699/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/adea28404765e201deb399ac9144fffe4ed04915/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -69,7 +69,6 @@ Features:Slider({
         Max = 10,
         Default = 5,
     },
-    IsTooltip = false,
     Callback = function(value)
         print("Volume:", value)
     end,
