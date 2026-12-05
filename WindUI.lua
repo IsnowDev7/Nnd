@@ -38089,22 +38089,22 @@ u,
 az,
 }),
 an.NewRoundFrame(aw.UICorner+4,"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
+Size=UDim2.new(1,2,1,2),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-ImageTransparency=0.18,
+ImageTransparency=0.04,
 ThemeTag={
 ImageColor3="Outline",
 },
 Name="GlassBorder",
-ClipsDescendants=true,
-ZIndex=98,
+ClipsDescendants=false,
+ZIndex=99,
 },{
 ao("UIGradient",{
 Rotation=90,
 Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.05),
-NumberSequenceKeypoint.new(1,0.25),
+NumberSequenceKeypoint.new(0,0),
+NumberSequenceKeypoint.new(1,0.1),
 },
 }),
 }),
@@ -38707,7 +38707,7 @@ ImageTransparency=0,
 end
 
 aw.UIElements.Main.GlassBorder.ImageTransparency=1
-ap(aw.UIElements.Main.GlassBorder,0.35,{ImageTransparency=0.35},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(aw.UIElements.Main.GlassBorder,0.35,{ImageTransparency=0.04},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 aw.UIElements.Main.Background.ImageTransparency=1
 ap(aw.UIElements.Main.Background,0.35,{
@@ -38797,7 +38797,7 @@ av.WindUI:ToggleAcrylic(false)
 
 if aw.UIElements.Main and aw.UIElements.Main:WaitForChild"Main"then
 aw.UIElements.Main.Main.Visible=true
-aw.UIElements.Main.GlassBorder.ImageTransparency=0.35
+aw.UIElements.Main.GlassBorder.ImageTransparency=0.04
 ap(aw.UIElements.Main.Main,0.35,{GroupTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 ap(aw.UIElements.Main.GlassBorder,0.35,{ImageTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 end
