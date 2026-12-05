@@ -35093,10 +35093,18 @@ end
 function an.Open(aw,ax)
 if an.Expandable then
 an.Opened=true
-au.Outline.Content.Visible=true
+local content=au.Outline.Content
+content.Visible=true
 if ax then
+content.AutomaticSize="Y"
+content.Size=UDim2.new(1,0,0,0)
 aq.ImageLabel.Rotation=180
 else
+content.AutomaticSize=nil
+content.Size=UDim2.new(1,0,0,0)
+local padding=(an.Box and am.Window.ElementConfig.UIPadding or 10)*2
+local target=content.UIListLayout.AbsoluteContentSize.Y+padding
+ai(content,0.28,{Size=UDim2.new(1,0,0,target)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 ai(aq.ImageLabel,0.2,{Rotation=180},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 end
@@ -35104,11 +35112,22 @@ end
 function an.Close(aw,ax)
 if an.Expandable then
 an.Opened=false
-au.Outline.Content.Visible=false
+local content=au.Outline.Content
 if ax then
+content.Visible=false
+content.AutomaticSize="Y"
+content.Size=UDim2.new(1,0,0,0)
 aq.ImageLabel.Rotation=0
 else
+content.AutomaticSize=nil
+local tween=ai(content,0.24,{Size=UDim2.new(1,0,0,0)},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 ai(aq.ImageLabel,0.2,{Rotation=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+task.delay(0.25,function()
+if not an.Opened then
+content.Visible=false
+content.AutomaticSize="Y"
+end
+end)
 end
 end
 end
