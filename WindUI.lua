@@ -39016,6 +39016,273 @@ end
 return aw.ConfigManager:DeleteConfig(G)
 end
 
+function aw:AddSettingsTab()
+if aw.SettingsTab then
+return aw.SettingsTab
+end
+
+local configManager=aw.ConfigManager
+local currentConfig=aw.CurrentConfig
+if not currentConfig and configManager then
+currentConfig=aw:CreateConfig("MainConfig",true)
+end
+
+local settings=aw:Tab({
+Title="Settings",
+Icon="settings",
+})
+aw.SettingsTab=settings
+
+local function notify(title,content,success)
+av.WindUI:Notify({
+Title=title,
+Content=content,
+Icon=success and"check"or"triangle-alert",
+Duration=3,
+})
+end
+
+local function configNames()
+if not configManager then
+return{}
+end
+local names=configManager:AllConfigs()
+if currentConfig and currentConfig.Path then
+local currentName=currentConfig.Path:match("([^/\\]+)%.json$")
+if currentName and not table.find(names,currentName)then
+table.insert(names,currentName)
+end
+end
+table.sort(names)
+return names
+end
+
+local selectedName=currentConfig and currentConfig.Path and currentConfig.Path:match("([^/\\]+)%.json$")or"MainConfig"
+local configSection=settings:Section({
+Title="Configuration",
+Box=true,
+BoxBorder=true,
+})
+
+local configList=configSection:Dropdown({
+Title="Config",
+Desc="Choose the config to load or save",
+Values=configNames(),
+Value=selectedName,
+Callback=function(value)
+selectedName=typeof(value)=="table"and(value.Title or value[1])or value
+local selected=configManager and configManager:GetConfig(selectedName)
+if selected then
+currentConfig=selected
+aw:SetCurrentConfig(selected)
+end
+end,
+})
+
+configSection:Input({
+Title="Config Name",
+Desc="Name used when creating a config",
+Placeholder="MainConfig",
+Value=selectedName,
+Callback=function(value)
+if value and value~=""then
+selectedName=value
+end
+end,
+})
+
+configSection:Button({
+Title="Create / Select Config",
+Icon="file-plus-2",
+Callback=function()
+if not configManager or not selectedName or selectedName==""then
+notify("Config Error","Enter a config name first.",false)
+return
+end
+local selected=configManager:GetConfig(selectedName)
+if not selected then
+selected=aw:CreateConfig(selectedName,false)
+end
+if selected then
+currentConfig=selected
+aw:SetCurrentConfig(selected)
+if configList and configList.Refresh then
+configList:Refresh(configNames())
+configList:Select(selectedName)
+end
+notify("Config Ready",selectedName.." is selected.",true)
+end
+end,
+})
+
+configSection:Toggle({
+Title="Auto Load Selected Config",
+Flag="ConfigAutoLoad",
+Value=currentConfig and currentConfig.AutoLoad or false,
+Callback=function(value)
+if currentConfig then
+currentConfig:SetAutoLoad(value)
+currentConfig:Save()
+notify(value and"Auto Load Enabled"or"Auto Load Disabled",selectedName,true)
+end
+end,
+})
+
+configSection:Button({
+Title="Save Config",
+Icon="save",
+Callback=function()
+if not currentConfig then
+notify("Config Error","No config is selected.",false)
+return
+end
+local result,message=currentConfig:Save()
+notify(result and"Config Saved"or"Config Error",message or selectedName.." saved.",result and true or false)
+end,
+})
+
+configSection:Button({
+Title="Load Config",
+Icon="folder-open",
+Callback=function()
+if not currentConfig then
+notify("Config Error","No config is selected.",false)
+return
+end
+local result,message=currentConfig:Load()
+notify(result and"Config Loaded"or"Config Error",message or selectedName.." loaded.",result and true or false)
+end,
+})
+
+configSection:Button({
+Title="Delete Selected Config",
+Icon="trash-2",
+Callback=function()
+if not configManager then
+notify("Config Error","Config manager is unavailable.",false)
+return
+end
+local result,message=configManager:DeleteConfig(selectedName)
+if result then
+currentConfig=nil
+aw.CurrentConfig=nil
+end
+notify(result and"Config Deleted"or"Config Error",message or selectedName.." deleted.",result and true or false)
+end,
+})
+
+local performanceSection=settings:Section({
+Title="Performance & Recovery",
+Box=true,
+BoxBorder=true,
+})
+
+local fpsState=false
+local fpsOriginals={}
+local function setFPSBoost(enabled)
+fpsState=enabled
+if enabled then
+fpsOriginals={}
+for _,object in next,workspace:GetDescendants()do
+if object:IsA("BasePart")then
+fpsOriginals[object]={Material=object.Material,CastShadow=object.CastShadow}
+object.Material=Enum.Material.SmoothPlastic
+object.CastShadow=false
+elseif object:IsA("ParticleEmitter")or object:IsA("Trail")or object:IsA("Beam")or object:IsA("Smoke")or object:IsA("Fire")or object:IsA("Sparkles")then
+fpsOriginals[object]={Enabled=object.Enabled}
+object.Enabled=false
+elseif object:IsA("PostEffect")then
+fpsOriginals[object]={Enabled=object.Enabled}
+object.Enabled=false
+end
+end
+else
+for object,properties in next,fpsOriginals do
+if object and object.Parent then
+for property,value in next,properties do
+pcall(function()
+object[property]=value
+end)
+end
+end
+end
+fpsOriginals={}
+end
+end
+
+performanceSection:Toggle({
+Title="FPS Booster",
+Desc="Reduces rendering load without deleting instances",
+Flag="FPSBooster",
+Value=false,
+Callback=setFPSBoost,
+})
+
+local antiAfkConnection
+local antiAfkState=false
+local function setAntiAfk(enabled)
+antiAfkState=enabled
+if antiAfkConnection then
+antiAfkConnection:Disconnect()
+antiAfkConnection=nil
+end
+if not enabled then
+return
+end
+local players=game:GetService("Players")
+local virtualUser=game:GetService("VirtualUser")
+local player=players.LocalPlayer
+antiAfkConnection=player.Idled:Connect(function()
+pcall(function()
+virtualUser:CaptureController()
+virtualUser:ClickButton2(Vector2.new())
+end)
+end)
+end
+
+performanceSection:Toggle({
+Title="Anti-AFK",
+Desc="Prevents the idle kick while enabled",
+Flag="AntiAFK",
+Value=false,
+Callback=setAntiAfk,
+})
+
+local autoRejoinConnection
+local autoRejoinState=false
+local function setAutoRejoin(enabled)
+autoRejoinState=enabled
+if autoRejoinConnection then
+autoRejoinConnection:Disconnect()
+autoRejoinConnection=nil
+end
+if not enabled then
+return
+end
+local players=game:GetService("Players")
+local teleportService=game:GetService("TeleportService")
+autoRejoinConnection=teleportService.TeleportInitFailed:Connect(function(player)
+if player==players.LocalPlayer then
+task.delay(2,function()
+pcall(function()
+teleportService:Teleport(game.PlaceId,players.LocalPlayer)
+end)
+end)
+end
+end)
+end
+
+performanceSection:Toggle({
+Title="Auto Rejoin",
+Desc="Retries failed teleports and rejoins when possible",
+Flag="AutoRejoin",
+Value=false,
+Callback=setAutoRejoin,
+})
+
+return settings
+end
+
 do
 local F=40
 local G=al.ViewportSize
