@@ -35926,49 +35926,34 @@ local gui=game:GetService("GuiService")
 local invite=tostring(options.Invite or options.invite or options.Link or options.link or"")
 local code=invite:match("discord%.gg/([%w%-]+)")or invite:match("discordapp%.com/invite/([%w%-]+)")or invite
 local inviteUrl=invite:match("^https?://")and invite or("https://discord.gg/"..code)
-local card=creator.NewRoundFrame(ak.ElementConfig.UICorner,"Squircle",{
-Size=UDim2.new(1,0,0,112),Parent=af,LayoutOrder=options.LayoutOrder or(#aa.Elements+1),
-ThemeTag={ImageColor3="ElementBackground",ImageTransparency="ElementBackgroundTransparency"},
-},{
-creator.New("UIStroke",{Thickness=1,Transparency=0.45,ThemeTag={Color="Text",Transparency=0.78}}),
-creator.New("ImageLabel",{Name="ServerIcon",Image=options.Image or"",BackgroundTransparency=1,Position=UDim2.fromOffset(16,16),Size=UDim2.fromOffset(80,80),ScaleType="Crop",ZIndex=3},{creator.New("UICorner",{CornerRadius=UDim.new(0,ak.ElementConfig.UICorner-5)})}),
-creator.New("TextLabel",{Name="ServerName",Text=options.Name or"Discord Server",BackgroundTransparency=1,Position=UDim2.fromOffset(112,17),Size=UDim2.new(1,-250,0,26),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=18,TextXAlignment="Left",ThemeTag={TextColor3="Text"},ZIndex=3}),
-creator.New("TextLabel",{Name="ServerInfo",Text=options.Description or"Join the community",BackgroundTransparency=1,Position=UDim2.fromOffset(112,47),Size=UDim2.new(1,-250,0,42),FontFace=Font.new(creator.Font,Enum.FontWeight.Regular),TextSize=13,TextWrapped=true,TextXAlignment="Left",ThemeTag={TextColor3="Placeholder"},ZIndex=3}),
-creator.New("TextButton",{Name="JoinButton",Text="Join",AutoButtonColor=false,BackgroundColor3=Color3.fromRGB(88,101,242),BackgroundTransparency=0.12,Position=UDim2.new(1,-106,0.5,-18),Size=UDim2.fromOffset(82,36),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=14,TextColor3=Color3.new(1,1,1),ZIndex=4},{creator.New("UICorner",{CornerRadius=UDim.new(0,12)})}),
+local section=at:Section({
+Title=options.Name or"Discord Server",
+Desc=options.Description or"Loading Discord server information...",
+Icon=options.SectionIcon or"messages-square",
+Box=true,
+BoxBorder=true,
 })
-local icon=card:FindFirstChild("ServerIcon")
-local nameLabel=card:FindFirstChild("ServerName")
-local infoLabel=card:FindFirstChild("ServerInfo")
-local joinButton=card:FindFirstChild("JoinButton")
-if options.Image and string.find(tostring(options.Image),"http")then
-local remoteImage=creator.Image(tostring(options.Image),"DiscordServerIcon",8,ak.Folder,"DiscordCard",true)
-remoteImage.Size=icon.Size
-remoteImage.Position=icon.Position
-remoteImage.ZIndex=icon.ZIndex
-remoteImage.Parent=card
-icon.Visible=false
-end
-if joinButton then
-joinButton.MouseButton1Click:Connect(function()
+local serverImage=section:Image({
+Title="",
+Desc="",
+Image=options.Image or options.PlaceholderImage or"messages-square",
+ImageSize=72,
+Justify="Left",
+})
+local joinButton=section:Button({
+Title=options.ButtonTitle or"Join Discord",
+Icon=options.ButtonIcon or"external-link",
+Variant=options.ButtonVariant,
+Callback=function()
 local opened=pcall(function()gui:OpenBrowserWindow(inviteUrl)end)
 if not opened then
 pcall(function()(setclipboard or toclipboard or set_clipboard)(inviteUrl)end)
 end
-end)
-end
+end,
+})
 local function updateImage(url)
 if not url or url==""then return end
-if string.find(url,"http")then
-local remoteImage=creator.Image(url,"DiscordServerIcon",8,ak.Folder,"DiscordCard",true)
-remoteImage.Size=icon.Size
-remoteImage.Position=icon.Position
-remoteImage.ZIndex=icon.ZIndex
-remoteImage.Parent=card
-icon.Visible=false
-else
-icon.Image=url
-icon.Visible=true
-end
+pcall(function()serverImage:SetImage(url,72)end)
 end
 task.spawn(function()
 if not code or code==""or not creator.Request then return end
@@ -35979,18 +35964,18 @@ if not ok or not response or not response.Body then return end
 local decodedOk,payload=pcall(function()return http:JSONDecode(response.Body)end)
 if not decodedOk or not payload then return end
 local guild=payload.guild or{}
-if guild.name and nameLabel then nameLabel.Text=guild.name end
+if guild.name then section:SetTitle(guild.name)end
 local online=payload.approximate_presence_count or 0
 local total=payload.approximate_member_count or 0
-if infoLabel then infoLabel.Text=(guild.name and"Join the community"or infoLabel.Text).."\n"..tostring(total).." members • "..tostring(online).." online" end
+section:SetDesc((options.Description or"Join the community").."\n"..tostring(total).." members • "..tostring(online).." online")
 if guild.id and guild.icon then updateImage("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon..".png?size=128")end
 end)
-local result={__type="DiscordCard",Title=options.Name or"Discord Server",Desc=options.Description or"Join the community",ElementFrame=card,Invite=inviteUrl}
+local result={__type="DiscordCard",Title=options.Name or"Discord Server",Desc=options.Description or"Join the community",ElementFrame=section.ElementFrame,Section=section,Image=serverImage,JoinButton=joinButton,Invite=inviteUrl}
 function result:SetInvite(value)
 inviteUrl=tostring(value or"")
 return result
 end
-function result:Destroy()if card then card:Destroy()end end
+function result:Destroy()if section then section:Destroy()end end
 aa.Elements[#aa.Elements+1]=result
 return result
 end
