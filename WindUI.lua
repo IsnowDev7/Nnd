@@ -30342,12 +30342,11 @@ NumberSequenceKeypoint.new(0.5,0.6),
 NumberSequenceKeypoint.new(1,0.8),
 },
 }),
--- glass rim: thin light border, fades toward the bottom
-ab("UIStroke",{
-Color=Color3.new(1,1,1),
-Transparency=0.7,
-Thickness=1,
-ApplyStrokeMode="Border",
+-- glass rim: squircle outline with the same radius as this element box
+ac(ah.UICorner,"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+ImageColor3=Color3.new(1,1,1),
+ImageTransparency=0.7,
 },{
 ab("UIGradient",{
 Rotation=90,
