@@ -35917,84 +35917,82 @@ end
 return av
 end
 end
-
-if not aa.CreateStat then
-function aa.CreateStat(at,options)
+if not aa.CreateDiscordCard then
+function aa.CreateDiscordCard(at,options)
 options=options or{}
 local creator=al.Creator
-local tweenService=game:GetService("TweenService")
-local prefix=tostring(options.prefix or options.Prefix or "")
-local suffix=tostring(options.suffix or options.Suffix or "")
-local decimals=options.decimals or options.Decimals
-local function numeric(value)
-if typeof(value)=="Instance"and value:IsA("ValueBase")then value=value.Value end
-return tonumber(value)or 0
-end
-local function displayValue(value)
-local text=decimals~=nil and string.format("%."..tostring(decimals).."f",value)or tostring(math.floor(value*100+0.5)/100)
-return prefix..text..suffix
-end
-local initial=numeric(options.value or options.Value or 0)
-local stat={__type="Stat",Title=options.name or options.Name or options.Title or"Stat",value=initial,Value=initial,Previous=initial,_hasBaseline=options.value~=nil or options.Value~=nil}
+local http=game:GetService("HttpService")
+local gui=game:GetService("GuiService")
+local invite=tostring(options.Invite or options.invite or options.Link or options.link or"")
+local code=invite:match("discord%.gg/([%w%-]+)")or invite:match("discordapp%.com/invite/([%w%-]+)")or invite
+local inviteUrl=invite:match("^https?://")and invite or("https://discord.gg/"..code)
 local card=creator.NewRoundFrame(ak.ElementConfig.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,112),Parent=af,LayoutOrder=options.LayoutOrder or(#aa.Elements+1),
 ThemeTag={ImageColor3="ElementBackground",ImageTransparency="ElementBackgroundTransparency"},
 },{
 creator.New("UIStroke",{Thickness=1,Transparency=0.45,ThemeTag={Color="Text",Transparency=0.78}}),
-creator.New("Frame",{Name="StatTint",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(35,197,94),BackgroundTransparency=0.72,BorderSizePixel=0,ZIndex=2},{
-creator.New("UICorner",{CornerRadius=UDim.new(0,ak.ElementConfig.UICorner)}),
-creator.New("UIGradient",{Name="StatGradient",Color=ColorSequence.new(Color3.fromRGB(35,197,94),Color3.fromRGB(16,185,129)),Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.08),NumberSequenceKeypoint.new(1,0.55)}),Rotation=0}),
-}),
-creator.New("TextLabel",{Name="StatTitle",Text=stat.Title,BackgroundTransparency=1,Position=UDim2.fromOffset(22,18),Size=UDim2.new(1,-44,0,24),FontFace=Font.new(creator.Font,Enum.FontWeight.Medium),TextSize=19,TextXAlignment="Left",ThemeTag={TextColor3="Text"},ZIndex=4}),
-creator.New("TextLabel",{Name="StatValue",Text=displayValue(initial),BackgroundTransparency=1,Position=UDim2.fromOffset(22,53),Size=UDim2.new(0.68,-22,0,34),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=25,TextXAlignment="Left",ThemeTag={TextColor3="Text"},ZIndex=4}),
-creator.New("TextLabel",{Name="StatChange",Text="0.0%",BackgroundTransparency=1,Position=UDim2.new(0.68,0,0,61),Size=UDim2.new(0.32,-22,0,24),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=16,TextXAlignment="Right",ThemeTag={TextColor3="Text"},ZIndex=4}),
+creator.New("ImageLabel",{Name="ServerIcon",Image=options.Image or"",BackgroundTransparency=1,Position=UDim2.fromOffset(16,16),Size=UDim2.fromOffset(80,80),ScaleType="Crop",ZIndex=3},{creator.New("UICorner",{CornerRadius=UDim.new(0,ak.ElementConfig.UICorner-5)})}),
+creator.New("TextLabel",{Name="ServerName",Text=options.Name or"Discord Server",BackgroundTransparency=1,Position=UDim2.fromOffset(112,17),Size=UDim2.new(1,-250,0,26),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=18,TextXAlignment="Left",ThemeTag={TextColor3="Text"},ZIndex=3}),
+creator.New("TextLabel",{Name="ServerInfo",Text=options.Description or"Join the community",BackgroundTransparency=1,Position=UDim2.fromOffset(112,47),Size=UDim2.new(1,-250,0,42),FontFace=Font.new(creator.Font,Enum.FontWeight.Regular),TextSize=13,TextWrapped=true,TextXAlignment="Left",ThemeTag={TextColor3="Placeholder"},ZIndex=3}),
+creator.New("TextButton",{Name="JoinButton",Text="Join",AutoButtonColor=false,BackgroundColor3=Color3.fromRGB(88,101,242),BackgroundTransparency=0.12,Position=UDim2.new(1,-106,0.5,-18),Size=UDim2.fromOffset(82,36),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=14,TextColor3=Color3.new(1,1,1),ZIndex=4},{creator.New("UICorner",{CornerRadius=UDim.new(0,12)})}),
 })
-local tint=card:FindFirstChild("StatTint")
-local gradient=tint and tint:FindFirstChild("StatGradient")
-local valueLabel=card:FindFirstChild("StatValue")
-local changeLabel=card:FindFirstChild("StatChange")
-local function animateState(delta,percentage)
-local growing=delta>=0
-local colorA=growing and Color3.fromRGB(34,197,94)or Color3.fromRGB(239,68,68)
-local colorB=growing and Color3.fromRGB(16,185,129)or Color3.fromRGB(190,24,93)
-changeLabel.Text=(percentage>0 and"+"or"")..string.format("%.1f%%",percentage)
-changeLabel.TextColor3=growing and Color3.fromRGB(220,252,231)or Color3.fromRGB(254,226,226)
-if gradient then tweenService:Create(gradient,TweenInfo.new(0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Color=ColorSequence.new(colorA,colorB)}):Play()end
-if tint then creator.Tween(tint,0.35,{BackgroundColor3=colorA,BackgroundTransparency=0.68},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()end
+local icon=card:FindFirstChild("ServerIcon")
+local nameLabel=card:FindFirstChild("ServerName")
+local infoLabel=card:FindFirstChild("ServerInfo")
+local joinButton=card:FindFirstChild("JoinButton")
+if options.Image and string.find(tostring(options.Image),"http")then
+local remoteImage=creator.Image(tostring(options.Image),"DiscordServerIcon",8,ak.Folder,"DiscordCard",true)
+remoteImage.Size=icon.Size
+remoteImage.Position=icon.Position
+remoteImage.ZIndex=icon.ZIndex
+remoteImage.Parent=card
+icon.Visible=false
 end
-function stat:Set(newValue)
-local nextValue=numeric(newValue)
-local oldValue=stat.value
-if not stat._hasBaseline then
-stat.Previous=nextValue
-stat.value=nextValue
-stat.Value=nextValue
-stat._hasBaseline=true
-valueLabel.Text=displayValue(nextValue)
-changeLabel.Text="0.0%"
-return stat
+if joinButton then
+joinButton.MouseButton1Click:Connect(function()
+local opened=pcall(function()gui:OpenBrowserWindow(inviteUrl)end)
+if not opened then
+pcall(function()(setclipboard or toclipboard or set_clipboard)(inviteUrl)end)
 end
-local delta=nextValue-oldValue
-local percentage=oldValue~=0 and(delta/math.abs(oldValue))*100 or(delta==0 and 0 or 100)
-stat.Previous=oldValue
-stat.value=nextValue
-stat.Value=nextValue
-valueLabel.Text=displayValue(nextValue)
-animateState(delta,percentage)
-return stat
+end)
 end
-function stat:Get()return stat.value end
-function stat:Destroy()if card then card:Destroy()end end
-local source=options.Source or options.source
-if type(source)=="function"then task.spawn(function()
-while card.Parent and not ak.Destroyed do
-local ok,result=pcall(source)
-if ok then stat:Set(result)end
-task.wait(options.Interval or options.interval or 0.5)
+local function updateImage(url)
+if not url or url==""then return end
+if string.find(url,"http")then
+local remoteImage=creator.Image(url,"DiscordServerIcon",8,ak.Folder,"DiscordCard",true)
+remoteImage.Size=icon.Size
+remoteImage.Position=icon.Position
+remoteImage.ZIndex=icon.ZIndex
+remoteImage.Parent=card
+icon.Visible=false
+else
+icon.Image=url
+icon.Visible=true
 end
-end)end
-aa.Elements[#aa.Elements+1]=stat
-return stat
+end
+task.spawn(function()
+if not code or code==""or not creator.Request then return end
+local ok,response=pcall(function()
+return creator.Request({Url="https://discord.com/api/v10/invites/"..code.."?with_counts=true",Method="GET"})
+end)
+if not ok or not response or not response.Body then return end
+local decodedOk,payload=pcall(function()return http:JSONDecode(response.Body)end)
+if not decodedOk or not payload then return end
+local guild=payload.guild or{}
+if guild.name and nameLabel then nameLabel.Text=guild.name end
+local online=payload.approximate_presence_count or 0
+local total=payload.approximate_member_count or 0
+if infoLabel then infoLabel.Text=(guild.name and"Join the community"or infoLabel.Text).."\n"..tostring(total).." members • "..tostring(online).." online" end
+if guild.id and guild.icon then updateImage("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon..".png?size=128")end
+end)
+local result={__type="DiscordCard",Title=options.Name or"Discord Server",Desc=options.Description or"Join the community",ElementFrame=card,Invite=inviteUrl}
+function result:SetInvite(value)
+inviteUrl=tostring(value or"")
+return result
+end
+function result:Destroy()if card then card:Destroy()end end
+aa.Elements[#aa.Elements+1]=result
+return result
 end
 end
 function aa.UpdateAllElementShapes(aq,ar)
@@ -37453,6 +37451,7 @@ local aw={
 Title=av.Title or"UI Library",
 Author=av.Author,
 Icon=av.Icon,
+IconImage=av.IconImage or av.WindowIconImage,
 IconSize=av.IconSize or 22,
 IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
@@ -37481,6 +37480,8 @@ ScrollBarEnabled=av.ScrollBarEnabled or false,
 SideBarWidth=av.SideBarWidth or(av.IconOnly and 50 or 200),
 IconOnly=av.IconOnly or false,
 Acrylic=av.Acrylic or false,
+BlurBackground=av.BlurBackground or false,
+BlurBackgroundSize=av.BlurBackgroundSize or 18,
 NewElements=av.NewElements or false,
 IgnoreAlerts=av.IgnoreAlerts or false,
 HidePanelBackground=av.HidePanelBackground or false,
@@ -37509,6 +37510,7 @@ TabModule=nil,
 OnOpenCallback=nil,
 OnCloseCallback=nil,
 OnDestroyCallback=nil,
+BackgroundBlurEffect=nil,
 
 IsPC=false,
 
@@ -37525,6 +37527,31 @@ IsToggleDragging=false,
 }
 
 aw.UICorner=aw.Radius
+
+if aw.BlurBackground then
+local lighting=game:GetService("Lighting")
+local effect=Instance.new("BlurEffect")
+effect.Name="WindUIBackgroundBlur"
+effect.Size=0
+effect.Enabled=false
+effect.Parent=lighting
+aw.BackgroundBlurEffect=effect
+end
+
+function aw.SetBackgroundBlur(B,C)
+local effect=aw.BackgroundBlurEffect
+if not effect then return end
+if C then
+effect.Enabled=true
+ap(effect,0.35,{Size=aw.BlurBackgroundSize},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+else
+local tween=ap(effect,0.35,{Size=0},Enum.EasingStyle.Quint,Enum.EasingDirection.InOut)
+tween:Play()
+task.delay(0.38,function()
+if effect and effect.Parent and aw.Closed then effect.Enabled=false end
+end)
+end
+end
 
 aw.TopBarButtonIconSize=aw.TopBarButtonIconSize or(aw.Topbar.ButtonsType=="Mac"and 11 or 16)
 
@@ -38560,7 +38587,8 @@ end
 aw.OpenButtonMain=a.load'G'.New(aw)
 
 task.spawn(function()
-if aw.Icon then
+local iconSource=aw.IconImage or aw.Icon
+if iconSource then
 local B=ao("Frame",{
 Size=UDim2.new(0,22,0,22),
 BackgroundTransparency=1,
@@ -38568,7 +38596,7 @@ Parent=aw.UIElements.Main.Main.Topbar.Left,
 })
 
 x=an.Image(
-aw.Icon,
+iconSource,
 aw.Title,
 aw.IconRadius,
 aw.Folder,
@@ -38582,7 +38610,7 @@ x.Size=UDim2.new(0,aw.IconSize,0,aw.IconSize)
 x.Position=UDim2.new(0.5,0,0.5,0)
 x.AnchorPoint=Vector2.new(0.5,0.5)
 
-aw.OpenButtonMain:SetIcon(aw.Icon)
+aw.OpenButtonMain:SetIcon(iconSource)
 
 
 
@@ -38775,6 +38803,7 @@ end
 
 task.wait(0.06)
 aw.Closed=false
+aw:SetBackgroundBlur(true)
 
 aw.UIElements.Main.Size=aw.Size
 aw.UIElements.Main.Main.GroupTransparency=1
@@ -38874,6 +38903,7 @@ end)
 end
 
 av.WindUI:ToggleAcrylic(false)
+aw:SetBackgroundBlur(false)
 
 if aw.UIElements.Main and aw.UIElements.Main:WaitForChild"Main"then
 aw.UIElements.Main.Main.Visible=true
@@ -38958,6 +38988,11 @@ end
 
 if aw.AcrylicPaint and aw.AcrylicPaint.Model then
 aw.AcrylicPaint.Model:Destroy()
+end
+
+if aw.BackgroundBlurEffect then
+aw.BackgroundBlurEffect:Destroy()
+aw.BackgroundBlurEffect=nil
 end
 
 aw.Destroyed=true
