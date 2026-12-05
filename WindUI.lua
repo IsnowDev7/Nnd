@@ -29530,7 +29530,7 @@ Size=UDim2.new(0,0,0,44),
 AutomaticSize="X",
 Parent=am,
 Active=false,
-BackgroundTransparency=.05,
+BackgroundTransparency=.18,
 ZIndex=99,
 BackgroundColor3=Color3.new(0,0,0),
 },{
@@ -29542,7 +29542,7 @@ ac("UIStroke",{
 Thickness=1,
 ApplyStrokeMode="Border",
 Color=Color3.new(1,1,1),
-Transparency=0,
+Transparency=0.25,
 },{
 ac("UIGradient",{
 Color=ColorSequence.new(Color3.fromHex"40c9ff",Color3.fromHex"e81cff")
@@ -32591,6 +32591,12 @@ Parent=ao.WindUI.DropdownGui,
 AnchorPoint=Vector2.new(1,0),
 },{
 ap.UIElements.Menu,
+al("UIStroke",{
+Thickness=1,
+ApplyStrokeMode="Border",
+Color=Color3.fromRGB(255,255,255),
+Transparency=0.72,
+}),
 al("UISizeConstraint",{
 MinSize=Vector2.new(170,0),
 MaxSize=Vector2.new(300,400),
@@ -32618,6 +32624,11 @@ ap.UIElements.MenuCanvas.Size=
 UDim2.fromOffset(ap.UIElements.MenuCanvas.AbsoluteSize.X,aw)
 end
 end
+
+ap.UIElements.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+RecalculateCanvasSize()
+RecalculateListSize()
+end)
 
 function UpdatePosition()
 local at=ap.UIElements.Dropdown or ap.DropdownFrame.UIElements.Main
@@ -39336,7 +39347,7 @@ initialSize=aw.UIElements.Main.Size
 initialInputPosition=N.Position
 
 
-ap(az.ImageLabel,0.1,{ImageTransparency=0.35}):Play()
+ap(az.ImageLabel,0.12,{ImageTransparency=1}):Play()
 
 an.AddSignal(N.Changed,function()
 if N.UserInputState==Enum.UserInputState.End then
@@ -39402,7 +39413,7 @@ if av.WindUI.CurrentInput and av.WindUI.CurrentInput~=M then
 return
 end
 if not isResizing then
-ap(az.ImageLabel,0.1,{ImageTransparency=0.35}):Play()
+ap(az.ImageLabel,0.12,{ImageTransparency=1}):Play()
 end
 end)
 an.AddSignal(az.MouseLeave,function()
