@@ -38042,23 +38042,7 @@ ClipsDescendants=false,
 av.WindUI.UIScaleObj,
 aw.AcrylicPaint and aw.AcrylicPaint.Frame or nil,
 d,
-ao("ImageLabel",{
-Image="rbxassetid://129224956712931",
-ImageColor3=Color3.fromRGB(0,0,0),
-ImageTransparency=0.05,
-BackgroundTransparency=1,
-Size=UDim2.new(1,44,1,44),
-Position=UDim2.new(0.5,0,0.5,0),
-AnchorPoint=Vector2.new(0.5,0.5),
-Active=false,
-ZIndex=0,
-ScaleType="Fit",
-Name="WindowBorderGlow",
-},{
-ao("UICorner",{
-CornerRadius=UDim.new(0,aw.UICorner+18),
-}),
-}),
+
 ao("UICorner",{
 CornerRadius=UDim.new(0,aw.UICorner),
 }),
@@ -38690,9 +38674,6 @@ ImageTransparency=0,
 },Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 
-aw.UIElements.Main.WindowBorderGlow.ImageTransparency=1
-ap(aw.UIElements.Main.WindowBorderGlow,0.4,{ImageTransparency=0.05},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-
 aw.UIElements.Main.Background.ImageTransparency=1
 ap(aw.UIElements.Main.Background,0.4,{
 
@@ -38797,7 +38778,6 @@ ap(aw.UIElements.Main.Background,0.3,{
 
 ImageTransparency=1,
 },Enum.EasingStyle.Exponential,Enum.EasingDirection.InOut):Play()
-ap(aw.UIElements.Main.WindowBorderGlow,0.3,{ImageTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 
 
