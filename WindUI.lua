@@ -37682,13 +37682,23 @@ end
 
 local f
 if aw.User then
-local function GetUserThumb()local
-g=ak:GetUserThumbnailAsync(
+aw.User.ShowProfile=aw.User.ShowProfile~=false
+aw.User.ShowName=aw.User.ShowName~=false
+
+local function LoadUserThumb()
+task.spawn(function()
+local ok,image=pcall(function()
+local g=ak:GetUserThumbnailAsync(
 aw.User.Anonymous and 1 or ak.LocalPlayer.UserId,
 Enum.ThumbnailType.HeadShot,
 Enum.ThumbnailSize.Size420x420
 )
 return g
+end)
+if ok and image and f and f.Parent and f:FindFirstChild("UserIcon")then
+f.UserIcon.Profile.Image=image
+end
+end)
 end
 
 f=ao("TextButton",{
@@ -37734,16 +37744,17 @@ ImageTransparency=1,
 Name="UserIcon",
 },{
 ao("ImageLabel",{
-Image=GetUserThumb(),
+Image="",
 BackgroundTransparency=1,
 Size=UDim2.new(0,42,0,42),
+Name="Profile",
 ThemeTag={
 BackgroundColor3="Text",
 },
 BackgroundTransparency=0.93,
 },{
 ao("UICorner",{
-CornerRadius=UDim.new(1,0),
+CornerRadius=UDim.new(0,math.max(6,aw.UICorner/2)),
 }),
 }),
 ao("Frame",{
@@ -37796,6 +37807,162 @@ PaddingRight=UDim.new(0,aw.UIPadding/2),
 }),
 })
 
+f.UserIcon.Profile.Visible=aw.User.ShowProfile
+f.UserIcon.Frame.Visible=aw.User.ShowName
+LoadUserThumb()
+
+function aw.User.SetShowProfile(g,h)
+aw.User.ShowProfile=h~=false
+f.UserIcon.Profile.Visible=aw.User.ShowProfile
+if aw.User.ActivePanel then
+aw.User.ActivePanel:SetShowProfile(aw.User.ShowProfile)
+end
+end
+
+function aw.User.SetShowName(g,h)
+aw.User.ShowName=h~=false
+f.UserIcon.Frame.Visible=aw.User.ShowName
+if aw.User.ActivePanel then
+aw.User.ActivePanel:SetShowName(aw.User.ShowName)
+end
+end
+
+function aw.User.SetOptions(g,h)
+h=h or{}
+if h.ShowProfile~=nil then
+aw.User:SetShowProfile(h.ShowProfile)
+end
+if h.ShowName~=nil then
+aw.User:SetShowName(h.ShowName)
+end
+return aw.User
+end
+
+function aw:AddUserPanel(g)
+g=g or{}
+
+if g.Tab then
+local target=g.Tab.UIElements and g.Tab.UIElements.ContainerFrame
+if not target then
+return nil,"User Panel target tab is invalid"
+end
+
+local panel=an.NewRoundFrame(aw.ElementConfig.UICorner,"Squircle",{
+Size=UDim2.new(1,0,0,76),
+Parent=target,
+ThemeTag={
+ImageColor3="SectionBoxBackground",
+},
+ImageTransparency=0,
+Name="UserPanel",
+},{
+an.NewRoundFrame(aw.ElementConfig.UICorner+1,"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+ThemeTag={
+ImageColor3="SectionBoxBorder",
+},
+ImageTransparency=0.15,
+Name="Outline",
+}),
+ao("Frame",{
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+},{
+ao("UIPadding",{
+PaddingLeft=UDim.new(0,aw.ElementConfig.UIPadding),
+PaddingRight=UDim.new(0,aw.ElementConfig.UIPadding),
+}),
+ao("UIListLayout",{
+FillDirection="Horizontal",
+VerticalAlignment="Center",
+Padding=UDim.new(0,aw.ElementConfig.UIPadding),
+}),
+ao("ImageLabel",{
+Image="",
+Size=UDim2.new(0,48,0,48),
+BackgroundTransparency=1,
+Name="Profile",
+Visible=aw.User.ShowProfile,
+},{
+ao("UICorner",{
+CornerRadius=UDim.new(0,math.max(6,aw.UICorner/2)),
+}),
+}),
+ao("Frame",{
+Size=UDim2.new(1,-(48+aw.ElementConfig.UIPadding),0,0),
+AutomaticSize="Y",
+BackgroundTransparency=1,
+Name="UserText",
+Visible=aw.User.ShowName,
+},{
+ao("TextLabel",{
+Text=aw.User.Anonymous and"Anonymous"or ak.LocalPlayer.DisplayName,
+TextSize=17,
+AutomaticSize="Y",
+BackgroundTransparency=1,
+TextXAlignment="Left",
+TextTruncate="AtEnd",
+ThemeTag={TextColor3="Text"},
+Name="DisplayName",
+}),
+ao("TextLabel",{
+Text=aw.User.Anonymous and"anonymous"or ak.LocalPlayer.Name,
+TextSize=15,
+TextTransparency=0.6,
+AutomaticSize="Y",
+BackgroundTransparency=1,
+TextXAlignment="Left",
+TextTruncate="AtEnd",
+ThemeTag={TextColor3="Text"},
+Name="UserName",
+}),
+ao("UIListLayout",{
+Padding=UDim.new(0,4),
+}),
+}),
+}),
+})
+
+local panelApi={}
+function panelApi:SetShowProfile(h)
+panel.Profile.Visible=h~=false
+end
+function panelApi:SetShowName(h)
+panel.UserText.Visible=h~=false
+end
+function panelApi:SetOptions(h)
+h=h or{}
+if h.ShowProfile~=nil then
+self:SetShowProfile(h.ShowProfile)
+end
+if h.ShowName~=nil then
+self:SetShowName(h.ShowName)
+end
+return self
+end
+aw.User.ActivePanel=panelApi
+aw.User:SetOptions(g)
+task.spawn(function()
+local ok,image=pcall(function()
+return ak:GetUserThumbnailAsync(
+aw.User.Anonymous and 1 or ak.LocalPlayer.UserId,
+Enum.ThumbnailType.HeadShot,
+Enum.ThumbnailSize.Size420x420
+)
+end)
+if ok and image and panel.Parent then
+panel.Profile.Image=image
+end
+end)
+return panelApi
+end
+
+aw.User.Enabled=true
+aw.User:SetOptions(g)
+aw.User:Enable()
+return aw.User
+end
+
 function aw.User.Enable(g)
 aw.User.Enabled=true
 ap(
@@ -37823,7 +37990,7 @@ if h~=false then
 h=true
 end
 aw.User.Anonymous=h
-f.UserIcon.ImageLabel.Image=GetUserThumb()
+LoadUserThumb()
 f.UserIcon.Frame.DisplayName.Text=h and"Anonymous"or ak.LocalPlayer.DisplayName
 f.UserIcon.Frame.UserName.Text=h and"anonymous"or ak.LocalPlayer.Name
 end
@@ -39168,6 +39335,32 @@ currentConfig=nil
 aw.CurrentConfig=nil
 end
 notify(result and"Config Deleted"or"Config Error",message or selectedName.." deleted.",result and true or false)
+end,
+})
+
+local userSection=settings:Section({
+Title="User Panel",
+Box=true,
+BoxBorder=true,
+})
+
+userSection:Toggle({
+Title="Show Profile",
+Desc="Show the async user headshot",
+Flag="ShowProfile",
+Value=aw.User.ShowProfile,
+Callback=function(value)
+aw.User:SetShowProfile(value)
+end,
+})
+
+userSection:Toggle({
+Title="Show Name",
+Desc="Show display name and username",
+Flag="ShowName",
+Value=aw.User.ShowName,
+Callback=function(value)
+aw.User:SetShowName(value)
 end,
 })
 
