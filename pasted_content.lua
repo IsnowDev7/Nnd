@@ -1,7 +1,7 @@
 local HttpService = game:GetService("HttpService")
 
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/163fc55ab0aad9832abcb26bc7d228365c5bd9c5/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/81b5d61/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
