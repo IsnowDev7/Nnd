@@ -24799,8 +24799,8 @@ CheckboxBorderTransparency=0.75,
 
 SliderIcon="Icon",
 
-Slider="Primary",
-SliderThumb="Slider",
+Slider="White",
+SliderThumb="White",
 SliderIconFrom="SliderIcon",
 SliderIconTo="SliderIcon",
 
