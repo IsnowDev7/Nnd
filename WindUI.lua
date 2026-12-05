@@ -37682,23 +37682,13 @@ end
 
 local f
 if aw.User then
-aw.User.ShowProfile=aw.User.ShowProfile~=false
-aw.User.ShowName=aw.User.ShowName~=false
-
-local function LoadUserThumb()
-task.spawn(function()
-local ok,image=pcall(function()
-local g=ak:GetUserThumbnailAsync(
+local function GetUserThumb()local
+g=ak:GetUserThumbnailAsync(
 aw.User.Anonymous and 1 or ak.LocalPlayer.UserId,
 Enum.ThumbnailType.HeadShot,
 Enum.ThumbnailSize.Size420x420
 )
 return g
-end)
-if ok and image and f and f.Parent and f:FindFirstChild("UserIcon")then
-f.UserIcon.Profile.Image=image
-end
-end)
 end
 
 f=ao("TextButton",{
@@ -37744,17 +37734,16 @@ ImageTransparency=1,
 Name="UserIcon",
 },{
 ao("ImageLabel",{
-Image="",
+Image=GetUserThumb(),
 BackgroundTransparency=1,
 Size=UDim2.new(0,42,0,42),
-Name="Profile",
 ThemeTag={
 BackgroundColor3="Text",
 },
 BackgroundTransparency=0.93,
 },{
 ao("UICorner",{
-CornerRadius=UDim.new(0,math.max(6,aw.UICorner/2)),
+CornerRadius=UDim.new(1,0),
 }),
 }),
 ao("Frame",{
@@ -37807,162 +37796,6 @@ PaddingRight=UDim.new(0,aw.UIPadding/2),
 }),
 })
 
-f.UserIcon.Profile.Visible=aw.User.ShowProfile
-f.UserIcon.Frame.Visible=aw.User.ShowName
-LoadUserThumb()
-
-function aw.User.SetShowProfile(g,h)
-aw.User.ShowProfile=h~=false
-f.UserIcon.Profile.Visible=aw.User.ShowProfile
-if aw.User.ActivePanel then
-aw.User.ActivePanel:SetShowProfile(aw.User.ShowProfile)
-end
-end
-
-function aw.User.SetShowName(g,h)
-aw.User.ShowName=h~=false
-f.UserIcon.Frame.Visible=aw.User.ShowName
-if aw.User.ActivePanel then
-aw.User.ActivePanel:SetShowName(aw.User.ShowName)
-end
-end
-
-function aw.User.SetOptions(g,h)
-h=h or{}
-if h.ShowProfile~=nil then
-aw.User:SetShowProfile(h.ShowProfile)
-end
-if h.ShowName~=nil then
-aw.User:SetShowName(h.ShowName)
-end
-return aw.User
-end
-
-function aw:AddUserPanel(g)
-g=g or{}
-
-if g.Tab then
-local target=g.Tab.UIElements and g.Tab.UIElements.ContainerFrame
-if not target then
-return nil,"User Panel target tab is invalid"
-end
-
-local panel=an.NewRoundFrame(aw.ElementConfig.UICorner,"Squircle",{
-Size=UDim2.new(1,0,0,76),
-Parent=target,
-ThemeTag={
-ImageColor3="SectionBoxBackground",
-},
-ImageTransparency=0,
-Name="UserPanel",
-},{
-an.NewRoundFrame(aw.ElementConfig.UICorner+1,"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
-ThemeTag={
-ImageColor3="SectionBoxBorder",
-},
-ImageTransparency=0.15,
-Name="Outline",
-}),
-ao("Frame",{
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-},{
-ao("UIPadding",{
-PaddingLeft=UDim.new(0,aw.ElementConfig.UIPadding),
-PaddingRight=UDim.new(0,aw.ElementConfig.UIPadding),
-}),
-ao("UIListLayout",{
-FillDirection="Horizontal",
-VerticalAlignment="Center",
-Padding=UDim.new(0,aw.ElementConfig.UIPadding),
-}),
-ao("ImageLabel",{
-Image="",
-Size=UDim2.new(0,48,0,48),
-BackgroundTransparency=1,
-Name="Profile",
-Visible=aw.User.ShowProfile,
-},{
-ao("UICorner",{
-CornerRadius=UDim.new(0,math.max(6,aw.UICorner/2)),
-}),
-}),
-ao("Frame",{
-Size=UDim2.new(1,-(48+aw.ElementConfig.UIPadding),0,0),
-AutomaticSize="Y",
-BackgroundTransparency=1,
-Name="UserText",
-Visible=aw.User.ShowName,
-},{
-ao("TextLabel",{
-Text=aw.User.Anonymous and"Anonymous"or ak.LocalPlayer.DisplayName,
-TextSize=17,
-AutomaticSize="Y",
-BackgroundTransparency=1,
-TextXAlignment="Left",
-TextTruncate="AtEnd",
-ThemeTag={TextColor3="Text"},
-Name="DisplayName",
-}),
-ao("TextLabel",{
-Text=aw.User.Anonymous and"anonymous"or ak.LocalPlayer.Name,
-TextSize=15,
-TextTransparency=0.6,
-AutomaticSize="Y",
-BackgroundTransparency=1,
-TextXAlignment="Left",
-TextTruncate="AtEnd",
-ThemeTag={TextColor3="Text"},
-Name="UserName",
-}),
-ao("UIListLayout",{
-Padding=UDim.new(0,4),
-}),
-}),
-}),
-})
-
-local panelApi={}
-function panelApi:SetShowProfile(h)
-panel.Profile.Visible=h~=false
-end
-function panelApi:SetShowName(h)
-panel.UserText.Visible=h~=false
-end
-function panelApi:SetOptions(h)
-h=h or{}
-if h.ShowProfile~=nil then
-self:SetShowProfile(h.ShowProfile)
-end
-if h.ShowName~=nil then
-self:SetShowName(h.ShowName)
-end
-return self
-end
-aw.User.ActivePanel=panelApi
-aw.User:SetOptions(g)
-task.spawn(function()
-local ok,image=pcall(function()
-return ak:GetUserThumbnailAsync(
-aw.User.Anonymous and 1 or ak.LocalPlayer.UserId,
-Enum.ThumbnailType.HeadShot,
-Enum.ThumbnailSize.Size420x420
-)
-end)
-if ok and image and panel.Parent then
-panel.Profile.Image=image
-end
-end)
-return panelApi
-end
-
-aw.User.Enabled=true
-aw.User:SetOptions(g)
-aw.User:Enable()
-return aw.User
-end
-
 function aw.User.Enable(g)
 aw.User.Enabled=true
 ap(
@@ -37990,7 +37823,7 @@ if h~=false then
 h=true
 end
 aw.User.Anonymous=h
-LoadUserThumb()
+f.UserIcon.ImageLabel.Image=GetUserThumb()
 f.UserIcon.Frame.DisplayName.Text=h and"Anonymous"or ak.LocalPlayer.DisplayName
 f.UserIcon.Frame.UserName.Text=h and"anonymous"or ak.LocalPlayer.Name
 end
@@ -39181,299 +39014,6 @@ if not G or G==""then
 return false,"Config name is required"
 end
 return aw.ConfigManager:DeleteConfig(G)
-end
-
-function aw:AddSettingsTab()
-if aw.SettingsTab then
-return aw.SettingsTab
-end
-
-local configManager=aw.ConfigManager
-local currentConfig=aw.CurrentConfig
-if not currentConfig and configManager then
-currentConfig=aw:CreateConfig("MainConfig",true)
-end
-
-local settings=aw:Tab({
-Title="Settings",
-Icon="settings",
-})
-aw.SettingsTab=settings
-
-local function notify(title,content,success)
-av.WindUI:Notify({
-Title=title,
-Content=content,
-Icon=success and"check"or"triangle-alert",
-Duration=3,
-})
-end
-
-local function configNames()
-if not configManager then
-return{}
-end
-local names=configManager:AllConfigs()
-if currentConfig and currentConfig.Path then
-local currentName=currentConfig.Path:match("([^/\\]+)%.json$")
-if currentName and not table.find(names,currentName)then
-table.insert(names,currentName)
-end
-end
-table.sort(names)
-return names
-end
-
-local selectedName=currentConfig and currentConfig.Path and currentConfig.Path:match("([^/\\]+)%.json$")or"MainConfig"
-local configSection=settings:Section({
-Title="Configuration",
-Box=true,
-BoxBorder=true,
-})
-
-local configList=configSection:Dropdown({
-Title="Config",
-Desc="Choose the config to load or save",
-Values=configNames(),
-Value=selectedName,
-Callback=function(value)
-selectedName=typeof(value)=="table"and(value.Title or value[1])or value
-local selected=configManager and configManager:GetConfig(selectedName)
-if selected then
-currentConfig=selected
-aw:SetCurrentConfig(selected)
-end
-end,
-})
-
-configSection:Input({
-Title="Config Name",
-Desc="Name used when creating a config",
-Placeholder="MainConfig",
-Value=selectedName,
-Callback=function(value)
-if value and value~=""then
-selectedName=value
-end
-end,
-})
-
-configSection:Button({
-Title="Create / Select Config",
-Icon="file-plus-2",
-Callback=function()
-if not configManager or not selectedName or selectedName==""then
-notify("Config Error","Enter a config name first.",false)
-return
-end
-local selected=configManager:GetConfig(selectedName)
-if not selected then
-selected=aw:CreateConfig(selectedName,false)
-end
-if selected then
-currentConfig=selected
-aw:SetCurrentConfig(selected)
-if configList and configList.Refresh then
-configList:Refresh(configNames())
-configList:Select(selectedName)
-end
-notify("Config Ready",selectedName.." is selected.",true)
-end
-end,
-})
-
-configSection:Toggle({
-Title="Auto Load Selected Config",
-Flag="ConfigAutoLoad",
-Value=currentConfig and currentConfig.AutoLoad or false,
-Callback=function(value)
-if currentConfig then
-currentConfig:SetAutoLoad(value)
-currentConfig:Save()
-notify(value and"Auto Load Enabled"or"Auto Load Disabled",selectedName,true)
-end
-end,
-})
-
-configSection:Button({
-Title="Save Config",
-Icon="save",
-Callback=function()
-if not currentConfig then
-notify("Config Error","No config is selected.",false)
-return
-end
-local result,message=currentConfig:Save()
-notify(result and"Config Saved"or"Config Error",message or selectedName.." saved.",result and true or false)
-end,
-})
-
-configSection:Button({
-Title="Load Config",
-Icon="folder-open",
-Callback=function()
-if not currentConfig then
-notify("Config Error","No config is selected.",false)
-return
-end
-local result,message=currentConfig:Load()
-notify(result and"Config Loaded"or"Config Error",message or selectedName.." loaded.",result and true or false)
-end,
-})
-
-configSection:Button({
-Title="Delete Selected Config",
-Icon="trash-2",
-Callback=function()
-if not configManager then
-notify("Config Error","Config manager is unavailable.",false)
-return
-end
-local result,message=configManager:DeleteConfig(selectedName)
-if result then
-currentConfig=nil
-aw.CurrentConfig=nil
-end
-notify(result and"Config Deleted"or"Config Error",message or selectedName.." deleted.",result and true or false)
-end,
-})
-
-local userSection=settings:Section({
-Title="User Panel",
-Box=true,
-BoxBorder=true,
-})
-
-userSection:Toggle({
-Title="Show Profile",
-Desc="Show the async user headshot",
-Flag="ShowProfile",
-Value=aw.User.ShowProfile,
-Callback=function(value)
-aw.User:SetShowProfile(value)
-end,
-})
-
-userSection:Toggle({
-Title="Show Name",
-Desc="Show display name and username",
-Flag="ShowName",
-Value=aw.User.ShowName,
-Callback=function(value)
-aw.User:SetShowName(value)
-end,
-})
-
-local performanceSection=settings:Section({
-Title="Performance & Recovery",
-Box=true,
-BoxBorder=true,
-})
-
-local fpsState=false
-local fpsOriginals={}
-local function setFPSBoost(enabled)
-fpsState=enabled
-if enabled then
-fpsOriginals={}
-for _,object in next,workspace:GetDescendants()do
-if object:IsA("BasePart")then
-fpsOriginals[object]={Material=object.Material,CastShadow=object.CastShadow}
-object.Material=Enum.Material.SmoothPlastic
-object.CastShadow=false
-elseif object:IsA("ParticleEmitter")or object:IsA("Trail")or object:IsA("Beam")or object:IsA("Smoke")or object:IsA("Fire")or object:IsA("Sparkles")then
-fpsOriginals[object]={Enabled=object.Enabled}
-object.Enabled=false
-elseif object:IsA("PostEffect")then
-fpsOriginals[object]={Enabled=object.Enabled}
-object.Enabled=false
-end
-end
-else
-for object,properties in next,fpsOriginals do
-if object and object.Parent then
-for property,value in next,properties do
-pcall(function()
-object[property]=value
-end)
-end
-end
-end
-fpsOriginals={}
-end
-end
-
-performanceSection:Toggle({
-Title="FPS Booster",
-Desc="Reduces rendering load without deleting instances",
-Flag="FPSBooster",
-Value=false,
-Callback=setFPSBoost,
-})
-
-local antiAfkConnection
-local antiAfkState=false
-local function setAntiAfk(enabled)
-antiAfkState=enabled
-if antiAfkConnection then
-antiAfkConnection:Disconnect()
-antiAfkConnection=nil
-end
-if not enabled then
-return
-end
-local players=game:GetService("Players")
-local virtualUser=game:GetService("VirtualUser")
-local player=players.LocalPlayer
-antiAfkConnection=player.Idled:Connect(function()
-pcall(function()
-virtualUser:CaptureController()
-virtualUser:ClickButton2(Vector2.new())
-end)
-end)
-end
-
-performanceSection:Toggle({
-Title="Anti-AFK",
-Desc="Prevents the idle kick while enabled",
-Flag="AntiAFK",
-Value=false,
-Callback=setAntiAfk,
-})
-
-local autoRejoinConnection
-local autoRejoinState=false
-local function setAutoRejoin(enabled)
-autoRejoinState=enabled
-if autoRejoinConnection then
-autoRejoinConnection:Disconnect()
-autoRejoinConnection=nil
-end
-if not enabled then
-return
-end
-local players=game:GetService("Players")
-local teleportService=game:GetService("TeleportService")
-autoRejoinConnection=teleportService.TeleportInitFailed:Connect(function(player)
-if player==players.LocalPlayer then
-task.delay(2,function()
-pcall(function()
-teleportService:Teleport(game.PlaceId,players.LocalPlayer)
-end)
-end)
-end
-end)
-end
-
-performanceSection:Toggle({
-Title="Auto Rejoin",
-Desc="Retries failed teleports and rejoins when possible",
-Flag="AutoRejoin",
-Value=false,
-Callback=setAutoRejoin,
-})
-
-return settings
 end
 
 do
