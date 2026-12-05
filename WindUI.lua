@@ -29538,6 +29538,19 @@ an,
 ac("UICorner",{
 CornerRadius=UDim.new(1,0)
 }),
+ac("UIGradient",{
+Rotation=90,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
+ColorSequenceKeypoint.new(0.5,Color3.fromRGB(150,150,150)),
+ColorSequenceKeypoint.new(1,Color3.fromRGB(0,0,0)),
+},
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.88),
+NumberSequenceKeypoint.new(0.5,0.94),
+NumberSequenceKeypoint.new(1,0.98),
+},
+}),
 ac("UIStroke",{
 Thickness=1,
 ApplyStrokeMode="Border",
@@ -32591,6 +32604,9 @@ Parent=ao.WindUI.DropdownGui,
 AnchorPoint=Vector2.new(1,0),
 },{
 ap.UIElements.Menu,
+al("UICorner",{
+CornerRadius=UDim.new(0,aq.MenuCorner),
+}),
 al("UIStroke",{
 Thickness=1,
 ApplyStrokeMode="Border",
@@ -35100,7 +35116,7 @@ content.AutomaticSize="Y"
 content.Size=UDim2.new(1,0,0,0)
 aq.ImageLabel.Rotation=180
 else
-content.AutomaticSize=nil
+content.AutomaticSize="None"
 content.Size=UDim2.new(1,0,0,0)
 local padding=(an.Box and am.Window.ElementConfig.UIPadding or 10)*2
 local target=content.UIListLayout.AbsoluteContentSize.Y+padding
@@ -35119,7 +35135,7 @@ content.AutomaticSize="Y"
 content.Size=UDim2.new(1,0,0,0)
 aq.ImageLabel.Rotation=0
 else
-content.AutomaticSize=nil
+content.AutomaticSize="None"
 local tween=ai(content,0.24,{Size=UDim2.new(1,0,0,0)},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 ai(aq.ImageLabel,0.2,{Rotation=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 task.delay(0.25,function()
@@ -38055,13 +38071,13 @@ az,
 ao("ImageLabel",{
 Image="rbxassetid://129224956712931",
 ImageColor3=Color3.fromRGB(0,0,0),
-ImageTransparency=0.18,
+ImageTransparency=0.35,
 BackgroundTransparency=1,
-Size=UDim2.new(1,0,1,0),
+Size=UDim2.new(1,36,1,36),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 Active=false,
-ZIndex=2,
+ZIndex=0,
 ScaleType="Slice",
 SliceCenter=Rect.new(64,64,64,64),
 Name="WindowBorderGlow",
