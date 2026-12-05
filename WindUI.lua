@@ -31867,6 +31867,16 @@ end
 if ax then
 ax:Open()
 end
+-- fallback: any mouse or touch release closes this slider bubble
+local closeConn
+closeConn=ac.InputEnded:Connect(function(f)
+if f.UserInputType==Enum.UserInputType.MouseButton1 or f.UserInputType==Enum.UserInputType.Touch then
+if ax then
+ax:Close(false)
+end
+closeConn:Disconnect()
+end
+end)
 
 end
 end)
@@ -39223,6 +39233,16 @@ local X=
 ar(W.Title,W.Icon,W.Callback,W.Variant,T,O,true)
 table.insert(U,X)
 X.Size=UDim2.new(1,0,1,0)
+if W.Color then
+for _,d in ipairs(X:GetDescendants()) do
+if d.Name=="Squircle" then
+pcall(function()
+d.ImageColor3=W.Color
+d.ImageTransparency=0
+end)
+end
+end
+end
 end
 end
 
@@ -39311,6 +39331,7 @@ L=false
 aw:Destroy()
 end,
 Variant="Primary",
+Color=Color3.fromHex"#E5484D",
 },
 {
 Title="Minimize",
