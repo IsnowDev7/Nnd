@@ -38063,7 +38063,13 @@ ao("UICorner",{
 CornerRadius=UDim.new(0,aw.UICorner),
 }),
 ao("UIStroke",{
-Thickness=1,
+Thickness=1.5,
+ApplyStrokeMode="Border",
+Color=Color3.fromRGB(255,255,255),
+Transparency=0.58,
+}),
+ao("UIStroke",{
+Thickness=4,
 ApplyStrokeMode="Border",
 Color=Color3.fromRGB(0,0,0),
 Transparency=0.18,
@@ -38090,9 +38096,10 @@ az,
 ay,
 aB,
 b,
-ao("Frame",{
+ao("CanvasGroup",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
+GroupTransparency=1,
 Name="Main",
 
 Visible=false,
@@ -38674,6 +38681,8 @@ task.wait(0.06)
 aw.Closed=false
 
 aw.UIElements.Main.Size=UDim2.new(aw.Size.X.Scale,aw.Size.X.Offset,0,100)
+aw.UIElements.Main.Main.GroupTransparency=1
+aw.UIElements.Main.Main.Visible=true
 
 ap(aw.UIElements.Main,0.8,{
 
@@ -38751,6 +38760,7 @@ aw.UIElements.Main.Visible=true
 
 
 aw.UIElements.Main:WaitForChild"Main".Visible=true
+ap(aw.UIElements.Main.Main,0.45,{GroupTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 av.WindUI:ToggleAcrylic(true)
 
@@ -38772,7 +38782,8 @@ end
 av.WindUI:ToggleAcrylic(false)
 
 if aw.UIElements.Main and aw.UIElements.Main:WaitForChild"Main"then
-aw.UIElements.Main.Main.Visible=false
+aw.UIElements.Main.Main.Visible=true
+ap(aw.UIElements.Main.Main,0.24,{GroupTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.In):Play()
 end
 
 aw.CanDropdown=false
