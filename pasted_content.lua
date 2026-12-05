@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/621567322db9022b271cf252ac5f832b47a700ac/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/01a149bf5aa15de676670031b3f28d943b220008/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -15,8 +15,6 @@ local Window = WindUI:CreateWindow({
     IconOnly = true,
     NewElements = true,
 })
-
-local Config = Window:CreateConfig("MainConfig", true)
 
 Window:EditOpenButton({
     Title = "WindUI",
@@ -35,11 +33,6 @@ end)
 local Main = Window:Tab({
     Title = "Main",
     Icon = "key",
-})
-
-local Settings = Window:Tab({
-    Title = "Settings",
-    Icon = "settings",
 })
 
 local Features = Main:Section({
@@ -138,45 +131,6 @@ Actions:Button({
     end,
 })
 
-local SettingsSection = Settings:Section({
-    Title = "General",
-})
-
-SettingsSection:Paragraph({
-    Title = "About",
-    Desc = "Settings section, no box.",
-})
-
-SettingsSection:Button({
-    Title = "Save Config",
-    Icon = "save",
-    Callback = function()
-        if Config then
-            local success, message = Config:Save()
-            WindUI:Notify({
-                Title = success and "Config Saved" or "Config Error",
-                Content = message or "MainConfig saved.",
-                Icon = success and "check" or "triangle-alert",
-                Duration = 3,
-            })
-        end
-    end,
-})
-
-SettingsSection:Button({
-    Title = "Load Config",
-    Icon = "folder-open",
-    Callback = function()
-        if Config then
-            local success, message = Config:Load()
-            WindUI:Notify({
-                Title = success and "Config Loaded" or "Config Error",
-                Content = message or "MainConfig loaded.",
-                Icon = success and "check" or "triangle-alert",
-                Duration = 3,
-            })
-        end
-    end,
-})
+Window:AddSettingsTab()
 
 Window:SelectTab(1)
