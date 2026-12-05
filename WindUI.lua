@@ -25642,6 +25642,11 @@ Colors={
 },
 }.IconFrame
 J.Parent=H
+local tweenLabel=Instance.new("ImageLabel")
+tweenLabel.Name="ImageLabel"
+tweenLabel.BackgroundTransparency=1
+tweenLabel.Size=UDim2.new(0,0,0,0)
+tweenLabel.Parent=H
 elseif string.find(v,"http")and not string.find(v,"roblox.com")then
 local J="WindUI/"..A.."/assets/."..B.."-"..x..".png"
 local L,M=pcall(function()
@@ -25899,8 +25904,8 @@ local e=b.Tween
 local f={
 Size=UDim2.new(0,300,1,-156),
 SizeLower=UDim2.new(0,300,1,-56),
-UICorner=26,
-UIPadding=18,
+UICorner=18,
+UIPadding=14,
 
 Holder=nil,
 NotificationIndex=0,
@@ -25950,9 +25955,8 @@ IconThemed=g.IconThemed,
 Background=g.Background,
 BackgroundImageTransparency=g.BackgroundImageTransparency,
 Duration=g.Duration or 5,
-Color=g.Color,
 Buttons=g.Buttons or{},
-CanClose=g.CanClose==true,
+CanClose=g.CanClose~=false,
 UIElements={},
 Closed=false,
 }
@@ -26002,18 +26006,8 @@ g.Window,
 "Notification",
 h.IconThemed
 )
-i.Size=UDim2.new(0,28,0,28)
+i.Size=UDim2.new(0,26,0,26)
 i.Position=UDim2.new(0,f.UIPadding,0,f.UIPadding)
-if h.Color then
-for _,x in ipairs(i:GetDescendants()) do
-if x:IsA("ImageLabel") then
-x.ImageColor3=h.Color
-end
-end
-if i:IsA("ImageLabel") then
-i.ImageColor3=h.Color
-end
-end
 
 end
 
@@ -26052,10 +26046,6 @@ ImageColor3="NotificationDuration",
 
 })
 
-if h.Color then
-m.ImageColor3=h.Color
-end
-
 local p=d("Frame",{
 Size=UDim2.new(1,h.Icon and-28-f.UIPadding or 0,1,0),
 Position=UDim2.new(1,0,0,0),
@@ -26076,7 +26066,7 @@ TextWrapped=true,
 TextXAlignment="Left",
 RichText=true,
 BackgroundTransparency=1,
-TextSize=20,
+TextSize=18,
 ThemeTag={
 TextColor3="NotificationTitle",
 TextTransparency="NotificationTitleTransparency",
@@ -26098,7 +26088,7 @@ TextXAlignment="Left",
 RichText=true,
 BackgroundTransparency=1,
 
-TextSize=16,
+TextSize=15,
 ThemeTag={
 TextColor3="NotificationContent",
 TextTransparency="NotificationContentTransparency",
@@ -26109,48 +26099,26 @@ Parent=p,
 })
 end
 
-if #h.Buttons>0 then
-local btnRow=d("Frame",{
-Size=UDim2.new(1,0,0,40),
-BackgroundTransparency=1,
-LayoutOrder=99,
-Parent=p,
-},{
-d("UIListLayout",{
-FillDirection="Horizontal",
-SortOrder="LayoutOrder",
-Padding=UDim.new(0,8),
-}),
-})
-for _,bt in ipairs(h.Buttons) do
-a.load's'.New(bt.Title,bt.Icon,function()
-if bt.Callback then
-bt.Callback()
-end
-if bt.Close~=false then
-h:Close()
-end
-end,bt.Variant or"Secondary",btnRow).Size=UDim2.new(1/#h.Buttons,-4,1,0)
-end
-end
-
 local r=b.NewRoundFrame(f.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 Position=UDim2.new(2,0,1,0),
 AnchorPoint=Vector2.new(0,1),
 AutomaticSize="Y",
-ImageTransparency=0,
-ImageColor3=Color3.new(0,0,0),
+ImageTransparency=0.05,
+ThemeTag={
+ImageColor3="Notification",
+},
 
 },{
 b.NewRoundFrame(f.UICorner,"Squircle",{
 Size=UDim2.new(1,0,1,0),
-ImageColor3=Color3.new(0,0,0),
-ImageTransparency=1,
+ThemeTag={
+ImageColor3="Notification2",
+ImageTransparency="Notification2Transparency",
+},
 }),
 d("Frame",{
-Position=UDim2.new(0,0,0,-6),
-Size=UDim2.new(1,0,0,6),
+Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 Name="DurationFrame",
 },{
@@ -27267,15 +27235,15 @@ local am={}
 
 local an
 
-local ao=(ag.KeySystem.Thumbnail and ag.KeySystem.Thumbnail.Width)or 230
+local ao=(ag.KeySystem.Thumbnail and ag.KeySystem.Thumbnail.Width)or 200
 
-local ap=520
+local ap=430
 if ag.KeySystem.Thumbnail and ag.KeySystem.Thumbnail.Image then
-ap=520+(ao/2)
+ap=430+(ao/2)
 end
 
-al.UIElements.Main.AutomaticSize="None"
-al.UIElements.Main.Size=UDim2.new(0,ap,0,470)
+al.UIElements.Main.AutomaticSize="Y"
+al.UIElements.Main.Size=UDim2.new(0,ap,0,0)
 
 local aq
 
@@ -27442,15 +27410,19 @@ PaddingBottom=UDim.new(0,16),
 
 
 
-local az=ae("Exit","x",function()
+local az=ae("Exit","log-out",function()
 al:Close()()
-end,"Tertiary",al.UIElements.Main)
-az.Size=UDim2.new(0,44,0,44)
-az.Position=UDim2.new(1,-18,0,18)
-az.AnchorPoint=Vector2.new(1,0)
+end,"Tertiary",ax.Frame)
+
+if ay then
+az.Parent=ay
+az.Size=UDim2.new(0,0,0,42)
+az.Position=UDim2.new(0,10,1,-10)
+az.AnchorPoint=Vector2.new(0,1)
+end
 
 if ag.KeySystem.URL then
-local getKeyButton=ae("Get key","key",function()
+ae("Get key","key",function()
 setclipboard(ag.KeySystem.URL)
 end,"Secondary",ax.Frame)
 end
@@ -27679,7 +27651,7 @@ task.wait(0.4)
 ai(true)
 end
 
-local aA=ae("Continue","arrow-right",function()
+local aA=ae("Submit","arrow-right",function()
 local aA=tostring(an or"empty")local aB=
 ag.Folder or ag.Title
 
@@ -30361,6 +30333,30 @@ aa.Colors[ah.Color]
 },{
 ah.UIElements.Container,
 au,
+-- glass body: translucent, brighter at the top
+ab("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.45),
+NumberSequenceKeypoint.new(0.5,0.6),
+NumberSequenceKeypoint.new(1,0.8),
+},
+}),
+-- glass rim: thin light border, fades toward the bottom
+ab("UIStroke",{
+Color=Color3.new(1,1,1),
+Transparency=0.7,
+Thickness=1,
+ApplyStrokeMode="Border",
+},{
+ab("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.2),
+NumberSequenceKeypoint.new(1,0.9),
+},
+}),
+}),
 ab("UIPadding",{
 PaddingTop=UDim.new(0,ah.UIPadding),
 PaddingLeft=UDim.new(0,ah.UIPadding),
@@ -31480,7 +31476,7 @@ Locked=ak.Locked or nil,
 LockedTitle=ak.LockedTitle,
 Value=ak.Value or{},
 Icons=ak.Icons or nil,
-IsTooltip=ak.IsTooltip or false,
+IsTooltip=ak.IsTooltip~=false,
 IsTextbox=ak.IsTextbox,
 Step=ak.Step or 1,
 Callback=ak.Callback or function()end,
@@ -32795,6 +32791,7 @@ Icon=typeof(ax)=="table"and ax.Icon or nil,
 IconSize=typeof(ax)=="table"and ax.IconSize or nil,
 Original=ax,
 Selected=false,
+IconOnly=typeof(ax)=="table"and ax.IconOnly or false,
 Locked=typeof(ax)=="table"and ax.Locked or false,
 UIElements={},
 }
@@ -32867,6 +32864,7 @@ Size=UDim2.new(1,az and-aq.TabPadding-aq.TabIcon or 0,0,0),
 BackgroundTransparency=1,
 AutomaticSize="Y",
 Name="Title",
+Visible=not ay.IconOnly,
 },{
 al("TextLabel",{
 Text=ay.Name,
@@ -34925,6 +34923,14 @@ ImageColor3="SectionBoxBackground",
 },
 ImageTransparency=not an.Box and 1 or nil,
 },{
+af("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.35),
+NumberSequenceKeypoint.new(0.5,0.6),
+NumberSequenceKeypoint.new(1,0.85),
+},
+}),
 aa.NewRoundFrame(am.Window.ElementConfig.UICorner-1,"SquircleOutline",{
 Size=UDim2.new(1,0,1,0),
 
@@ -34938,6 +34944,13 @@ ImageTransparency=an.Box and an.BoxBorder and 0.92 or 1,
 Name="Outline",
 ClipsDescendants=true,
 },{
+af("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.3),
+NumberSequenceKeypoint.new(1,0.9),
+},
+}),
 af("TextButton",{
 Size=UDim2.new(1,0,0,an.Expandable and 0 or(not at and an.HeaderSize or 0)),
 BackgroundTransparency=1,
@@ -35950,6 +35963,7 @@ function ao.New(ap,aq)
 local ar={
 __type="Tab",
 Title=ap.Title or"Tab",
+IconOnly=(ap.IconOnly~=nil and ap.IconOnly)or Window.IconOnly or false,
 Desc=ap.Desc,
 Icon=ap.Icon,
 IconColor=ap.IconColor,
@@ -36046,6 +36060,7 @@ VerticalAlignment="Center",
 }),
 al("TextLabel",{
 Text=ar.Title,
+Visible=not ar.IconOnly,
 ThemeTag={
 TextColor3="TabTitle",
 },
@@ -37349,7 +37364,8 @@ Radius=av.Radius or 16,
 Transparent=av.Transparent or false,
 HideSearchBar=av.HideSearchBar~=false,
 ScrollBarEnabled=av.ScrollBarEnabled or false,
-SideBarWidth=av.SideBarWidth or 200,
+SideBarWidth=av.SideBarWidth or(av.IconOnly and 50 or 200),
+IconOnly=av.IconOnly or false,
 Acrylic=av.Acrylic or false,
 NewElements=av.NewElements or false,
 IgnoreAlerts=av.IgnoreAlerts or false,
@@ -39193,6 +39209,16 @@ LayoutOrder=5+V,
 local X=ar(W.Title,W.Icon,W.Callback,W.Variant,stackRow,O,true)
 table.insert(U,X)
 X.Size=UDim2.new(1,0,1,0)
+if W.Color then
+for _,d in ipairs(X:GetDescendants()) do
+if d.Name=="Squircle" then
+pcall(function()
+d.ImageColor3=W.Color
+d.ImageTransparency=0
+end)
+end
+end
+end
 else
 local X=
 ar(W.Title,W.Icon,W.Callback,W.Variant,T,O,true)
@@ -39293,8 +39319,9 @@ Callback=function()
 L=false
 aw:Close()
 end,
-Variant="Secondary",
+Variant="Primary",
 Stacked=true,
+Color=Color3.fromHex"#2563EB",
 },
 },
 }
