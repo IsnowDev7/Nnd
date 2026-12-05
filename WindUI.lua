@@ -38058,7 +38058,7 @@ Name="GlassBorder",
 ClipsDescendants=true,
 ZIndex=2,
 },{
-af("UIGradient",{
+ao("UIGradient",{
 Rotation=90,
 Transparency=NumberSequence.new{
 NumberSequenceKeypoint.new(0,0.12),
