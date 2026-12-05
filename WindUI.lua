@@ -34808,8 +34808,8 @@ IconThemed=am.IconThemed,
 TextXAlignment=am.TextXAlignment or"Left",
 TextSize=am.TextSize or 19,
 DescTextSize=am.DescTextSize or 16,
-Box=am.Box or false,
-BoxBorder=am.BoxBorder==nil and(am.Box and true or false)or am.BoxBorder,
+Box=am.Box~=false,
+BoxBorder=am.BoxBorder==nil and(am.Box~=false and true or false)or am.BoxBorder,
 FontWeight=am.FontWeight or Enum.FontWeight.SemiBold,
 DescFontWeight=am.DescFontWeight or Enum.FontWeight.Medium,
 TextTransparency=am.TextTransparency or 0.05,
@@ -35950,7 +35950,7 @@ Elements={},
 ContainerFrame=nil,
 UICorner=Window.UICorner-(Window.UIPadding/2),
 
-Gap=Window.NewElements and 1 or 6,
+Gap=10,
 
 TabPaddingX=4+(Window.UIPadding/2),
 TabPaddingY=3+(Window.UIPadding/2),
@@ -36598,10 +36598,19 @@ ImageTransparency=.7,
 
 local av=ai("Frame",{
 Size=UDim2.new(1,0,0,ar.HeaderSize),
-BackgroundTransparency=1,
+BackgroundColor3=Color3.fromRGB(255,255,255),
+BackgroundTransparency=0.92,
 Parent=an,
 ClipsDescendants=true,
 },{
+ai("UICorner",{
+CornerRadius=UDim.new(0,18),
+}),
+ai("UIStroke",{
+Color=Color3.fromRGB(255,255,255),
+Transparency=0.72,
+Thickness=1,
+}),
 ai("TextButton",{
 Size=UDim2.new(1,0,0,ar.HeaderSize),
 BackgroundTransparency=1,
