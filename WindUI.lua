@@ -32594,7 +32594,7 @@ ap.UIElements.Menu,
 al("UICorner",{
 CornerRadius=UDim.new(0,aq.MenuCorner),
 }),
-ak.NewRoundFrame(aq.MenuCorner-1,"SquircleOutline",{
+ak.NewRoundFrame(aq.MenuCorner+4,"SquircleOutline",{
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=1,
 ThemeTag={
@@ -35112,6 +35112,7 @@ function an.Open(aw,ax)
 if an.Expandable then
 an.Opened=true
 local content=au.Outline.Content
+au.Outline.AutomaticSize="Y"
 content.Visible=true
 if ax then
 content.AutomaticSize="Y"
@@ -35124,6 +35125,13 @@ local padding=(an.Box and am.Window.ElementConfig.UIPadding or 10)*2
 local target=content.UIListLayout.AbsoluteContentSize.Y+padding
 ai(content,0.28,{Size=UDim2.new(1,0,0,target)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 ai(aq.ImageLabel,0.2,{Rotation=180},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+task.delay(0.3,function()
+if an.Opened then
+content.AutomaticSize="Y"
+content.Size=UDim2.new(1,0,0,0)
+au.Outline.AutomaticSize="Y"
+end
+end)
 end
 end
 end
@@ -35131,6 +35139,7 @@ function an.Close(aw,ax)
 if an.Expandable then
 an.Opened=false
 local content=au.Outline.Content
+au.Outline.AutomaticSize="Y"
 if ax then
 content.Visible=false
 content.AutomaticSize="Y"
@@ -35144,6 +35153,7 @@ task.delay(0.25,function()
 if not an.Opened then
 content.Visible=false
 content.AutomaticSize="Y"
+au.Outline.AutomaticSize="Y"
 end
 end)
 end
@@ -38084,7 +38094,7 @@ az,
 
 
 
-an.NewRoundFrame(aw.UICorner-1,"SquircleOutline",{
+an.NewRoundFrame(aw.UICorner+4,"SquircleOutline",{
 Size=UDim2.new(1,0,1,0),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
