@@ -24800,7 +24800,7 @@ CheckboxBorderTransparency=0.75,
 SliderIcon="Icon",
 
 Slider="Primary",
-SliderThumb="White",
+SliderThumb="Slider",
 SliderIconFrom="SliderIcon",
 SliderIconTo="SliderIcon",
 
@@ -24823,9 +24823,9 @@ SectionExpandIconTransparency=0.4,
 SectionBox="Text",
 SectionBoxTransparency=0.95,
 SectionBoxBorder="White",
-SectionBoxBorderTransparency=0.75,
+SectionBoxBorderTransparency=0.42,
 SectionBoxBackground="Text",
-SectionBoxBackgroundTransparency=0.97,
+SectionBoxBackgroundTransparency=0.90,
 
 SearchBarBorder="White",
 SearchBarBorderTransparency=0.75,
@@ -34952,15 +34952,15 @@ ThemeTag={
 
 ImageColor3="SectionBoxBorder",
 },
-ImageTransparency=an.Box and an.BoxBorder and 0.72 or 1,
+ImageTransparency=an.Box and an.BoxBorder and 0.35 or 1,
 Name="Outline",
 ClipsDescendants=true,
 },{
 af("UIGradient",{
 Rotation=90,
 Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.3),
-NumberSequenceKeypoint.new(1,0.5),
+NumberSequenceKeypoint.new(0,0.12),
+NumberSequenceKeypoint.new(1,0.45),
 },
 }),
 af("UIListLayout",{FillDirection="Vertical",Padding=UDim.new(0,0)}),
