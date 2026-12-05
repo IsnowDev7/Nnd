@@ -38980,6 +38980,42 @@ function aw.SetCurrentConfig(F,G)
 aw.CurrentConfig=G
 end
 
+function aw.CreateConfig(F,G,H)
+if not aw.ConfigManager then
+return nil,"Config manager is unavailable"
+end
+if not G or G==""then
+return nil,"Config name is required"
+end
+return aw.ConfigManager:CreateConfig(G,H)
+end
+
+function aw.SaveConfig(F,G)
+local H=G or aw.CurrentConfig
+if not H then
+return false,"No current config"
+end
+return H:Save()
+end
+
+function aw.LoadConfig(F,G)
+local H=G or aw.CurrentConfig
+if not H then
+return false,"No current config"
+end
+return H:Load()
+end
+
+function aw.DeleteConfig(F,G)
+if not aw.ConfigManager then
+return false,"Config manager is unavailable"
+end
+if not G or G==""then
+return false,"Config name is required"
+end
+return aw.ConfigManager:DeleteConfig(G)
+end
+
 do
 local F=40
 local G=al.ViewportSize
