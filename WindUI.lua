@@ -25071,7 +25071,7 @@ end
 function p.SetTheme(r)
 local u=p.Theme
 p.Theme=r
-p.UpdateTheme(nil,false)
+p.UpdateTheme(nil,false,true,0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
 
 for v,x in next,p.ThemeChangeCallbacks do
 p.SafeCallback(x,r,u)
@@ -35915,6 +35915,77 @@ if am then
 am(av,aa.Elements)
 end
 return av
+end
+end
+
+if not aa.CreateStat then
+function aa.CreateStat(at,options)
+options=options or{}
+local creator=al.Creator
+local tweenService=game:GetService("TweenService")
+local prefix=tostring(options.prefix or options.Prefix or "")
+local suffix=tostring(options.suffix or options.Suffix or "")
+local decimals=options.decimals or options.Decimals
+local function numeric(value)
+if typeof(value)=="Instance"and value:IsA("ValueBase")then value=value.Value end
+return tonumber(value)or 0
+end
+local function displayValue(value)
+local text=decimals~=nil and string.format("%."..tostring(decimals).."f",value)or tostring(math.floor(value*100+0.5)/100)
+return prefix..text..suffix
+end
+local initial=numeric(options.value or options.Value or 0)
+local stat={__type="Stat",Title=options.name or options.Name or options.Title or"Stat",value=initial,Value=initial,Previous=initial}
+local card=creator.NewRoundFrame(ak.ElementConfig.UICorner,"Squircle",{
+Size=UDim2.new(1,0,0,112),Parent=af,LayoutOrder=options.LayoutOrder or(#aa.Elements+1),
+ThemeTag={ImageColor3="ElementBackground",ImageTransparency="ElementBackgroundTransparency"},
+},{
+creator.New("UIStroke",{Thickness=1,Transparency=0.45,ThemeTag={Color="Text",Transparency=0.78}}),
+creator.New("Frame",{Name="StatTint",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(35,197,94),BackgroundTransparency=0.72,BorderSizePixel=0,ZIndex=2},{
+creator.New("UICorner",{CornerRadius=UDim.new(0,ak.ElementConfig.UICorner)}),
+creator.New("UIGradient",{Name="StatGradient",Color=ColorSequence.new(Color3.fromRGB(35,197,94),Color3.fromRGB(16,185,129)),Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.08),NumberSequenceKeypoint.new(1,0.55)}),Rotation=0}),
+}),
+creator.New("TextLabel",{Name="StatTitle",Text=stat.Title,BackgroundTransparency=1,Position=UDim2.fromOffset(22,18),Size=UDim2.new(1,-44,0,24),FontFace=Font.new(creator.Font,Enum.FontWeight.Medium),TextSize=19,TextXAlignment="Left",ThemeTag={TextColor3="Text"},ZIndex=4}),
+creator.New("TextLabel",{Name="StatValue",Text=displayValue(initial),BackgroundTransparency=1,Position=UDim2.fromOffset(22,53),Size=UDim2.new(0.68,-22,0,34),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=25,TextXAlignment="Left",ThemeTag={TextColor3="Text"},ZIndex=4}),
+creator.New("TextLabel",{Name="StatChange",Text="0.0%",BackgroundTransparency=1,Position=UDim2.new(0.68,0,0,61),Size=UDim2.new(0.32,-22,0,24),FontFace=Font.new(creator.Font,Enum.FontWeight.SemiBold),TextSize=16,TextXAlignment="Right",ThemeTag={TextColor3="Text"},ZIndex=4}),
+})
+local tint=card:FindFirstChild("StatTint")
+local gradient=tint and tint:FindFirstChild("StatGradient")
+local valueLabel=card:FindFirstChild("StatValue")
+local changeLabel=card:FindFirstChild("StatChange")
+local function animateState(delta,percentage)
+local growing=delta>=0
+local colorA=growing and Color3.fromRGB(34,197,94)or Color3.fromRGB(239,68,68)
+local colorB=growing and Color3.fromRGB(16,185,129)or Color3.fromRGB(190,24,93)
+changeLabel.Text=(percentage>0 and"+"or"")..string.format("%.1f%%",percentage)
+changeLabel.TextColor3=growing and Color3.fromRGB(220,252,231)or Color3.fromRGB(254,226,226)
+if gradient then tweenService:Create(gradient,TweenInfo.new(0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Color=ColorSequence.new(colorA,colorB)}):Play()end
+if tint then creator.Tween(tint,0.35,{BackgroundColor3=colorA,BackgroundTransparency=0.68},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()end
+end
+function stat:Set(newValue)
+local nextValue=numeric(newValue)
+local oldValue=stat.value
+local delta=nextValue-oldValue
+local percentage=oldValue~=0 and(delta/math.abs(oldValue))*100 or(delta==0 and 0 or 100)
+stat.Previous=oldValue
+stat.value=nextValue
+stat.Value=nextValue
+valueLabel.Text=displayValue(nextValue)
+animateState(delta,percentage)
+return stat
+end
+function stat:Get()return stat.value end
+function stat:Destroy()if card then card:Destroy()end end
+local source=options.Source or options.source
+if type(source)=="function"then task.spawn(function()
+while card.Parent and not ak.Destroyed do
+local ok,result=pcall(source)
+if ok then stat:Set(result)end
+task.wait(options.Interval or options.interval or 0.5)
+end
+end)end
+aa.Elements[#aa.Elements+1]=stat
+return stat
 end
 end
 function aa.UpdateAllElementShapes(aq,ar)
