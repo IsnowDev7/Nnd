@@ -35935,7 +35935,7 @@ local text=decimals~=nil and string.format("%."..tostring(decimals).."f",value)o
 return prefix..text..suffix
 end
 local initial=numeric(options.value or options.Value or 0)
-local stat={__type="Stat",Title=options.name or options.Name or options.Title or"Stat",value=initial,Value=initial,Previous=initial}
+local stat={__type="Stat",Title=options.name or options.Name or options.Title or"Stat",value=initial,Value=initial,Previous=initial,_hasBaseline=options.value~=nil or options.Value~=nil}
 local card=creator.NewRoundFrame(ak.ElementConfig.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,112),Parent=af,LayoutOrder=options.LayoutOrder or(#aa.Elements+1),
 ThemeTag={ImageColor3="ElementBackground",ImageTransparency="ElementBackgroundTransparency"},
@@ -35965,6 +35965,15 @@ end
 function stat:Set(newValue)
 local nextValue=numeric(newValue)
 local oldValue=stat.value
+if not stat._hasBaseline then
+stat.Previous=nextValue
+stat.value=nextValue
+stat.Value=nextValue
+stat._hasBaseline=true
+valueLabel.Text=displayValue(nextValue)
+changeLabel.Text="0.0%"
+return stat
+end
 local delta=nextValue-oldValue
 local percentage=oldValue~=0 and(delta/math.abs(oldValue))*100 or(delta==0 and 0 or 100)
 stat.Previous=oldValue
