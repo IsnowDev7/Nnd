@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/af6434604a2d9b25a6945f27da7a8c8a9b839c42/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/c5d74e3a9ad29c714812a2a6da2e5919fc397ead/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
