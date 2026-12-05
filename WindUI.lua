@@ -38036,6 +38036,7 @@ BackgroundTransparency=1,
 Parent=av.Parent,
 AnchorPoint=Vector2.new(0.5,0.5),
 Active=true,
+ClipsDescendants=false,
 
 },{
 av.WindUI.UIScaleObj,
@@ -38044,15 +38045,14 @@ d,
 ao("ImageLabel",{
 Image="rbxassetid://129224956712931",
 ImageColor3=Color3.fromRGB(0,0,0),
-ImageTransparency=0.35,
+ImageTransparency=0.05,
 BackgroundTransparency=1,
-Size=UDim2.new(1,36,1,36),
+Size=UDim2.new(1,44,1,44),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 Active=false,
 ZIndex=0,
-ScaleType="Slice",
-SliceCenter=Rect.new(64,64,64,64),
+ScaleType="Fit",
 Name="WindowBorderGlow",
 },{
 ao("UICorner",{
@@ -38680,20 +38680,18 @@ end
 task.wait(0.06)
 aw.Closed=false
 
-aw.UIElements.Main.Size=UDim2.new(aw.Size.X.Scale,aw.Size.X.Offset,0,100)
+aw.UIElements.Main.Size=aw.Size
 aw.UIElements.Main.Main.GroupTransparency=1
 aw.UIElements.Main.Main.Visible=true
-
-ap(aw.UIElements.Main,0.8,{
-
-Size=aw.Size,
-},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 if aw.UIElements.BackgroundGradient then
 ap(aw.UIElements.BackgroundGradient,0.2,{
 ImageTransparency=0,
 },Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
+
+aw.UIElements.Main.WindowBorderGlow.ImageTransparency=1
+ap(aw.UIElements.Main.WindowBorderGlow,0.4,{ImageTransparency=0.05},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 
 aw.UIElements.Main.Background.ImageTransparency=1
 ap(aw.UIElements.Main.Background,0.4,{
@@ -38789,10 +38787,6 @@ end
 aw.CanDropdown=false
 aw.Closed=true
 
-ap(aw.UIElements.Main,0.9,{
-
-Size=UDim2.new(aw.Size.X.Scale,aw.Size.X.Offset,0,0),
-},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 if aw.UIElements.BackgroundGradient then
 ap(aw.UIElements.BackgroundGradient,0.2,{
 ImageTransparency=1,
