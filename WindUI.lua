@@ -35936,7 +35936,7 @@ BoxBorder=true,
 local serverImage=section:Image({
 Title="",
 Desc="",
-Image=options.Image or options.PlaceholderImage or"messages-square",
+Image=options.PlaceholderImage or"messages-square",
 ImageSize=72,
 Justify="Left",
 })
@@ -35958,7 +35958,14 @@ end
 task.spawn(function()
 if not code or code==""or not creator.Request then return end
 local ok,response=pcall(function()
-return creator.Request({Url="https://discord.com/api/v10/invites/"..code.."?with_counts=true",Method="GET"})
+return creator.Request({
+Url="https://discord.com/api/v10/invites/"..code.."?with_counts=true",
+Method="GET",
+Headers={
+["Accept"]="application/json",
+["User-Agent"]="WindUI DiscordCard",
+},
+})
 end)
 if not ok or not response or not response.Body then return end
 local decodedOk,payload=pcall(function()return http:JSONDecode(response.Body)end)
@@ -35968,7 +35975,10 @@ if guild.name then section:SetTitle(guild.name)end
 local online=payload.approximate_presence_count or 0
 local total=payload.approximate_member_count or 0
 section:SetDesc((options.Description or"Join the community").."\n"..tostring(total).." members • "..tostring(online).." online")
-if guild.id and guild.icon then updateImage("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon..".png?size=128")end
+if guild.id and guild.icon then
+local extension=string.sub(guild.icon,1,2)=="a_" and"gif"or"png"
+updateImage("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon.."."..extension.."?size=256")
+end
 end)
 local result={__type="DiscordCard",Title=options.Name or"Discord Server",Desc=options.Description or"Join the community",ElementFrame=section.ElementFrame,Section=section,Image=serverImage,JoinButton=joinButton,Invite=inviteUrl}
 function result:SetInvite(value)
