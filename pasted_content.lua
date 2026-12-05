@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/01a149bf5aa15de676670031b3f28d943b220008/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/26bdfa7fe8825c9de462171f8c995ad7bbaec5ae/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -14,6 +14,11 @@ local Window = WindUI:CreateWindow({
     },
     IconOnly = true,
     NewElements = true,
+})
+
+Window:AddUserPanel({
+    ShowProfile = true,
+    ShowName = true,
 })
 
 Window:EditOpenButton({
