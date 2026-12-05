@@ -8,6 +8,10 @@ local Window = WindUI:CreateWindow({
     Author = "by you",
     Folder = "MyHub",
     Size = UDim2.fromOffset(580, 460),
+    Topbar = {
+        Height = 44,
+        ButtonsType = "Mac",
+    },
     IconOnly = true,
     NewElements = true,
 })
