@@ -38071,9 +38071,9 @@ aw.AcrylicPaint and aw.AcrylicPaint.Frame or nil,
 d,
 
 ao("UICorner",{
-CornerRadius=UDim.new(0,aw.UICorner),
+CornerRadius=UDim.new(0,aw.UICorner+4),
 }),
-an.NewRoundFrame(aw.UICorner,"Squircle",{
+an.NewRoundFrame(aw.UICorner+4,"Squircle",{
 ImageTransparency=1,
 Size=UDim2.new(1,0,1,0),
 AnchorPoint=Vector2.new(0.5,0.5),
@@ -38088,13 +38088,13 @@ l,
 u,
 az,
 }),
-an.NewRoundFrame(aw.UICorner,"SquircleOutline",{
+an.NewRoundFrame(aw.UICorner+4,"SquircleOutline",{
 Size=UDim2.new(1,0,1,0),
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
-ImageTransparency=0.42,
+ImageTransparency=0.18,
 ThemeTag={
-ImageColor3="SectionBoxBorder",
+ImageColor3="Outline",
 },
 Name="GlassBorder",
 ClipsDescendants=true,
@@ -38103,8 +38103,8 @@ ZIndex=98,
 ao("UIGradient",{
 Rotation=90,
 Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.12),
-NumberSequenceKeypoint.new(1,0.45),
+NumberSequenceKeypoint.new(0,0.05),
+NumberSequenceKeypoint.new(1,0.25),
 },
 }),
 }),
