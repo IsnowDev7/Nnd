@@ -34940,8 +34940,10 @@ NumberSequenceKeypoint.new(0.5,0.6),
 NumberSequenceKeypoint.new(1,0.85),
 },
 }),
+af("UIListLayout",{FillDirection="Vertical",Padding=UDim.new(0,0)}),
 aa.NewRoundFrame(am.Window.ElementConfig.UICorner-1,"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
+Size=UDim2.new(1,0,0,0),
+AutomaticSize="Y",
 
 
 
@@ -34960,6 +34962,7 @@ NumberSequenceKeypoint.new(0,0.3),
 NumberSequenceKeypoint.new(1,0.9),
 },
 }),
+af("UIListLayout",{FillDirection="Vertical",Padding=UDim.new(0,0)}),
 af("TextButton",{
 Size=UDim2.new(1,0,0,an.Expandable and 0 or(not at and an.HeaderSize or 0)),
 BackgroundTransparency=1,
@@ -35003,11 +35006,12 @@ Name="Content",
 Visible=false,
 Position=UDim2.new(0,0,0,an.HeaderSize+10),
 },{
-an.Box and af("UIPadding",{
-PaddingLeft=UDim.new(0,am.Window.ElementConfig.UIPadding/1.5),
-PaddingRight=UDim.new(0,am.Window.ElementConfig.UIPadding/1.5),
-PaddingBottom=UDim.new(0,am.Window.ElementConfig.UIPadding/1.5),
-})or nil,
+af("UIPadding",{
+PaddingTop=UDim.new(0,an.Box and 0 or 10),
+PaddingLeft=UDim.new(0,an.Box and am.Window.ElementConfig.UIPadding/1.5 or 0),
+PaddingRight=UDim.new(0,an.Box and am.Window.ElementConfig.UIPadding/1.5 or 0),
+PaddingBottom=UDim.new(0,an.Box and am.Window.ElementConfig.UIPadding/1.5 or 0),
+}),
 af("UIListLayout",{
 FillDirection="Vertical",
 Padding=UDim.new(0,am.Tab.Gap),
@@ -35076,65 +35080,22 @@ end
 function an.Open(aw,ax)
 if an.Expandable then
 an.Opened=true
+au.Outline.Content.Visible=true
 if ax then
-au.Size=UDim2.new(
-au.Size.X.Scale,
-au.Size.X.Offset,
-0,
-au.Outline.Top.AbsoluteSize.Y/am.UIScale
-+(au.Outline.Content.AbsoluteSize.Y/am.UIScale)
-+10
-)
 aq.ImageLabel.Rotation=180
 else
-ai(au,0.33,{
-Size=UDim2.new(
-au.Size.X.Scale,
-au.Size.X.Offset,
-0,
-au.Outline.Top.AbsoluteSize.Y/am.UIScale
-+(au.Outline.Content.AbsoluteSize.Y/am.UIScale)
-+10
-),
-},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-
-ai(
-aq.ImageLabel,
-0.2,
-{Rotation=180},
-Enum.EasingStyle.Quint,
-Enum.EasingDirection.Out
-):Play()
+ai(aq.ImageLabel,0.2,{Rotation=180},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 end
 end
 function an.Close(aw,ax)
 if an.Expandable then
 an.Opened=false
+au.Outline.Content.Visible=false
 if ax then
-au.Size=UDim2.new(
-au.Size.X.Scale,
-au.Size.X.Offset,
-0,
-(au.Outline.Top.AbsoluteSize.Y/am.UIScale)
-)
 aq.ImageLabel.Rotation=0
 else
-ai(au,0.26,{
-Size=UDim2.new(
-au.Size.X.Scale,
-au.Size.X.Offset,
-0,
-(au.Outline.Top.AbsoluteSize.Y/am.UIScale)
-),
-},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
-ai(
-aq.ImageLabel,
-0.2,
-{Rotation=0},
-Enum.EasingStyle.Quint,
-Enum.EasingDirection.Out
-):Play()
+ai(aq.ImageLabel,0.2,{Rotation=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 end
 end
@@ -35167,12 +35128,7 @@ if an.Expandable then
 
 
 
-au.Size=
-UDim2.new(au.Size.X.Scale,au.Size.X.Offset,0,au.Outline.Top.AbsoluteSize.Y/am.UIScale)
-au.AutomaticSize="None"
-au.Outline.Top.Size=UDim2.new(1,0,0,(not at and an.HeaderSize or 0))
-au.Outline.Top.AutomaticSize=(not an.Expandable or at)and"Y"or"None"
-au.Outline.Content.Visible=true
+au.AutomaticSize="Y"
 end
 if an.Opened then
 an:Open()
