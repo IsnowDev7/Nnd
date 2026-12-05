@@ -38090,6 +38090,17 @@ l,
 u,
 az,
 }),
+an.NewRoundFrame(aw.UICorner-1,"SquircleOutline",{
+ImageTransparency=0.84,
+Size=UDim2.new(1,0,1,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+Position=UDim2.new(0.5,0,0.5,0),
+Name="WindowOutline",
+ZIndex=4,
+ThemeTag={
+ImageColor3="Outline",
+},
+}),
 
 
 
