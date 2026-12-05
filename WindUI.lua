@@ -39042,6 +39042,67 @@ Duration=3,
 })
 end
 
+local themeSection=settings:Section({
+Title="Theme",
+Box=true,
+BoxBorder=true,
+})
+
+local function themeNames()
+local names={}
+for name,theme in next,(av.WindUI:GetThemes()or{})do
+if theme and theme.Name then
+table.insert(names,name)
+end
+end
+table.sort(names)
+return names
+end
+
+local themeList=themeNames()
+local currentTheme="Dark"
+pcall(function()
+currentTheme=av.WindUI:GetCurrentTheme()or currentTheme
+end)
+
+themeSection:Paragraph({
+Title="Appearance",
+Desc="Choose a registered WindUI theme. Changes apply instantly to this window.",
+})
+
+local themeDropdown=themeSection:Dropdown({
+Title="Color Theme",
+Desc="Select the palette used by the interface",
+Flag="Theme",
+Values=themeList,
+Value=currentTheme,
+Callback=function(value)
+local selected=typeof(value)=="table"and(value.Title or value[1])or value
+if not selected or selected==""then
+return
+end
+if av.WindUI:SetTheme(selected)then
+currentTheme=selected
+notify("Theme Applied",selected.." is now active.",true)
+end
+end,
+})
+
+themeSection:Button({
+Title="Reset Theme",
+Desc="Return the interface to the default Dark palette",
+Icon="rotate-ccw",
+Callback=function()
+if av.WindUI:SetTheme("Dark")then
+currentTheme="Dark"
+if themeDropdown and themeDropdown.Select then
+themeDropdown:Select("Dark")
+end
+notify("Theme Reset","Dark is now active.",true)
+end
+end,
+})
+
 local function configNames()
 if not configManager then
 return{}
