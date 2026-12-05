@@ -30313,17 +30313,18 @@ Padding=UDim.new(0,8),
 }),
 },nil,true)
 
+local rowBoxed=ag.Parent and ag.Parent:GetAttribute("Boxed")==true
 local d,f=ac(ah.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
-ImageTransparency=ah.Color and 0.05 or(not ag.Window.NewElements and 0.93 or nil),
+ImageTransparency=rowBoxed and 1 or(ah.Color and 0.05 or(not ag.Window.NewElements and 0.93 or nil)),
 
 
 
 Parent=ag.Parent,
 ThemeTag={
 ImageColor3=not ah.Color and(ag.Window.NewElements and"ElementBackground"or"Text")or nil,
-ImageTransparency=not ah.Color
+ImageTransparency=(not ah.Color and not rowBoxed)
 and(ag.Window.NewElements and"ElementBackgroundTransparency"or nil)
 or nil,
 },
@@ -30346,7 +30347,7 @@ NumberSequenceKeypoint.new(1,0.8),
 ac(ah.UICorner,"SquircleOutline",{
 Size=UDim2.new(1,0,1,0),
 ImageColor3=Color3.new(1,1,1),
-ImageTransparency=0.7,
+ImageTransparency=rowBoxed and 1 or 0.7,
 },{
 ab("UIGradient",{
 Rotation=90,
@@ -34808,7 +34809,7 @@ TextXAlignment=am.TextXAlignment or"Left",
 TextSize=am.TextSize or 19,
 DescTextSize=am.DescTextSize or 16,
 Box=am.Box or false,
-BoxBorder=am.BoxBorder or false,
+BoxBorder=am.BoxBorder==nil and(am.Box and true or false)or am.BoxBorder,
 FontWeight=am.FontWeight or Enum.FontWeight.SemiBold,
 DescFontWeight=am.DescFontWeight or Enum.FontWeight.Medium,
 TextTransparency=am.TextTransparency or 0.05,
@@ -34951,7 +34952,7 @@ ThemeTag={
 
 ImageColor3="SectionBoxBorder",
 },
-ImageTransparency=an.Box and an.BoxBorder and 0.92 or 1,
+ImageTransparency=an.Box and an.BoxBorder and 0.72 or 1,
 Name="Outline",
 ClipsDescendants=true,
 },{
@@ -34959,7 +34960,7 @@ af("UIGradient",{
 Rotation=90,
 Transparency=NumberSequence.new{
 NumberSequenceKeypoint.new(0,0.3),
-NumberSequenceKeypoint.new(1,0.9),
+NumberSequenceKeypoint.new(1,0.5),
 },
 }),
 af("UIListLayout",{FillDirection="Vertical",Padding=UDim.new(0,0)}),
@@ -35037,6 +35038,7 @@ an.Close(true)
 end
 end)
 
+au.Outline.Content:SetAttribute("Boxed",an.Box==true)
 local av=am.ElementsModule
 
 av.Load(an,au.Outline.Content,av.Elements,am.Window,am.WindUI,function()
