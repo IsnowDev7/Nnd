@@ -38052,6 +38052,30 @@ ImageColor3="WindowBackground",
 l,
 u,
 az,
+ao("ImageLabel",{
+Image="rbxassetid://129224956712931",
+ImageColor3=Color3.fromRGB(0,0,0),
+ImageTransparency=0.18,
+BackgroundTransparency=1,
+Size=UDim2.new(1,0,1,0),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+Active=false,
+ZIndex=2,
+ScaleType="Slice",
+SliceCenter=Rect.new(64,64,64,64),
+Name="WindowBorderGlow",
+}, {
+ao("UICorner",{
+CornerRadius=UDim.new(0,aw.UICorner),
+}),
+}),
+ao("UIStroke",{
+Thickness=1,
+ApplyStrokeMode="Border",
+Color=Color3.fromRGB(0,0,0),
+Transparency=0.35,
+}),
 }),
 
 
