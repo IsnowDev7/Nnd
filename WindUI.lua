@@ -39997,7 +39997,7 @@ aw:Close()
 end,
 Variant="Primary",
 Stacked=true,
-Color=Color3.fromHex"#2563EB",
+Color=Color3.fromHex"#F4C948",
 },
 },
 }
