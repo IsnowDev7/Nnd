@@ -35930,31 +35930,10 @@ local manualImage=options.Image or options.ImageURL or options.ImageUrl
 local section=at:Section({
 Title=options.Name or"Discord Server",
 Desc=options.Description or"Loading Discord server information...",
-Icon=options.SectionIcon or"messages-square",
+Icon=manualImage or options.SectionIcon or"messages-square",
 Box=true,
 BoxBorder=true,
 })
-local cardContent=section.ElementFrame and section.ElementFrame.Outline and section.ElementFrame.Outline.Content
-local serverImage
-local function updateImage(url)
-if not url or url==""or not cardContent then return end
-local nextImage=creator.Image(
-url,
-"DiscordCardIcon",
-8,
-"WindUI",
-"DiscordCard",
-true
-)
-if not nextImage then return end
-nextImage.Name="DiscordServerImage"
-nextImage.Size=UDim2.fromOffset(72,72)
-nextImage.LayoutOrder=-100
-nextImage.Parent=cardContent
-if serverImage then serverImage:Destroy()end
-serverImage=nextImage
-end
-updateImage(manualImage or options.PlaceholderImage or"messages-square")
 local joinButton=section:Button({
 Title=options.ButtonTitle or"Join Discord",
 Icon=options.ButtonIcon or"external-link",
@@ -35991,10 +35970,10 @@ local total=payload.approximate_member_count or 0
 section:SetDesc((options.Description or"Join the community").."\n"..tostring(total).." members • "..tostring(online).." online")
 if guild.id and guild.icon and not manualImage then
 local extension=string.sub(guild.icon,1,2)=="a_" and"gif"or"png"
-updateImage("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon.."."..extension.."?size=256")
+section:SetIcon("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon.."."..extension.."?size=256")
 end
 end)
-local result={__type="DiscordCard",Title=options.Name or"Discord Server",Desc=options.Description or"Join the community",ElementFrame=section.ElementFrame,Section=section,Image=serverImage,JoinButton=joinButton,Invite=inviteUrl}
+local result={__type="DiscordCard",Title=options.Name or"Discord Server",Desc=options.Description or"Join the community",ElementFrame=section.ElementFrame,Section=section,JoinButton=joinButton,Invite=inviteUrl}
 function result:SetInvite(value)
 inviteUrl=tostring(value or"")
 return result
