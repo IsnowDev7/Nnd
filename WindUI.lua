@@ -29584,23 +29584,40 @@ AutomaticSize="XY",
 
 local aj=ab.Icon"move"
 local ak=ac("Frame",{
-Size=UDim2.new(0,36,0,36),
-BackgroundTransparency=1,
+Size=UDim2.new(0,30,0,30),
+BackgroundColor3=Color3.new(1,1,1),
+BackgroundTransparency=.88,
 Name="Drag",
 Visible=false,
+Active=true,
+LayoutOrder=2,
+ZIndex=101,
+{
+ac("UICorner",{
+CornerRadius=UDim.new(1,0),
+}),
+ac("UIStroke",{
+Thickness=1,
+Transparency=.15,
+Color=Color3.new(1,1,1),
 },{
+ac("UIGradient",{
+Color=ColorSequence.new(Color3.fromHex"40c9ff",Color3.fromHex"e81cff")
+}),
+}),
 ac("ImageLabel",{
 Image=aj and aj[1],
 ImageRectOffset=aj and aj[2]and aj[2].ImageRectPosition,
 ImageRectSize=aj and aj[2]and aj[2].ImageRectSize,
-Size=UDim2.new(0,18,0,18),
+Size=UDim2.new(0,16,0,16),
 BackgroundTransparency=1,
 Position=UDim2.new(0.5,0,0.5,0),
 AnchorPoint=Vector2.new(0.5,0.5),
 ThemeTag={
 ImageColor3="Icon",
 },
-ImageTransparency=.3,
+ImageTransparency=.15,
+ZIndex=102,
 })
 })
 local al=ac("Frame",{
@@ -29620,6 +29637,7 @@ Parent=af.Parent,
 BackgroundTransparency=1,
 Active=true,
 Visible=false,
+ClipsDescendants=false,
 })
 
 
@@ -29649,9 +29667,6 @@ ac("UIGradient",{
 Color=ColorSequence.new(Color3.fromHex"40c9ff",Color3.fromHex"e81cff")
 })
 }),
-ak,
-al,
-
 ac("UIListLayout",{
 Padding=UDim.new(0,4),
 FillDirection="Horizontal",
@@ -29685,6 +29700,10 @@ PaddingLeft=UDim.new(0,4),
 PaddingRight=UDim.new(0,4),
 })
 })
+
+ak.Parent=am
+ak.AnchorPoint=Vector2.new(0,0.5)
+ak.Position=UDim2.new(0,188,0.5,0)
 
 ag.Button=ao
 
@@ -29721,6 +29740,7 @@ am.Size=UDim2.new(
 0,ao.AbsoluteSize.X,
 0,ao.AbsoluteSize.Y
 )
+ak.Position=UDim2.new(0,ao.AbsoluteSize.X+8,0.5,0)
 end)
 
 ab.AddSignal(ao.TextButton.MouseEnter,function()
@@ -29730,7 +29750,7 @@ ab.AddSignal(ao.TextButton.MouseLeave,function()
 ad(ao.TextButton,.1,{BackgroundTransparency=1}):Play()
 end)
 
-local ap=ab.Drag(am)
+local ap=ab.Drag(am,{ak})
 
 
 function ag.Visible(aq,ar)
@@ -29771,12 +29791,12 @@ af.IsPC=false
 end
 
 
-if as.Draggable==false and ak and al then
-ak.Visible=as.Draggable
-al.Visible=as.Draggable
+if ak and al then
+ak.Visible=as.Draggable~=false
+al.Visible=false
 
 if ap then
-ap:Set(as.Draggable)
+ap:Set(as.Draggable~=false)
 end
 end
 
@@ -29817,6 +29837,10 @@ end
 
 ao.UIStroke.UIGradient.Color=as.Color
 ao.UIStroke.Transparency=ar.Color and 0 or 0.85
+if ak and ak.UIStroke and ak.UIStroke.UIGradient then
+ak.UIStroke.UIGradient.Color=as.Color
+ak.UIStroke.Transparency=ar.Color and 0 or 0.15
+end
 if Glow then
 Glow.UIGradient.Color=as.Color
 end
