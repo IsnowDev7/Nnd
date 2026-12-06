@@ -29526,8 +29526,7 @@ Scale=1,
 })
 
 local ao=ac("Frame",{
-Size=UDim2.new(0,0,0,44),
-AutomaticSize="X",
+Size=UDim2.new(0,180,0,44),
 Parent=am,
 Active=false,
 BackgroundTransparency=.05,
@@ -29558,10 +29557,9 @@ VerticalAlignment="Center",
 }),
 
 ac("TextButton",{
-AutomaticSize="XY",
 Active=true,
 BackgroundTransparency=1,
-Size=UDim2.new(0,0,0,36),
+Size=UDim2.new(1,0,0,36),
 
 BackgroundColor3=Color3.new(1,1,1),
 },{
@@ -29650,6 +29648,7 @@ Position=ar.Position,
 OnlyIcon=ar.OnlyIcon or false,
 Draggable=ar.Draggable or nil,
 OnlyMobile=ar.OnlyMobile,
+Width=ar.Width or 180,
 CornerRadius=ar.CornerRadius or UDim.new(1,0),
 StrokeThickness=ar.StrokeThickness or 1,
 Scale=ar.Scale or 1,
@@ -29681,6 +29680,10 @@ end
 
 if as.Position and am then
 am.Position=as.Position
+end
+
+if am and as.Width then
+ao.Size=UDim2.new(0,as.Width,0,44)
 end
 
 if as.OnlyIcon==true and ai then
