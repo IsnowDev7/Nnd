@@ -29598,7 +29598,7 @@ CornerRadius=UDim.new(1,0),
 }),
 ac("UIStroke",{
 Thickness=1,
-Transparency=.15,
+Transparency=1,
 Color=Color3.new(1,1,1),
 }),
 ac("ImageLabel",{
@@ -29835,7 +29835,7 @@ ao.UIStroke.UIGradient.Color=as.Color
 ao.UIStroke.Transparency=ar.Color and 0 or 0.85
 if ak and ak.UIStroke then
 ak.UIStroke.Thickness=1
-ak.UIStroke.Transparency=ar.Color and 0 or 0.15
+ak.UIStroke.Transparency=1
 end
 if Glow then
 Glow.UIGradient.Color=as.Color
@@ -39466,6 +39466,9 @@ local result,message=configManager:DeleteConfig(selectedName)
 if result then
 currentConfig=nil
 aw.CurrentConfig=nil
+if configList and configList.Refresh then
+configList:Refresh(configNames())
+end
 end
 notify(result and"Config Deleted"or"Config Error",message or selectedName.." deleted.",result and true or false)
 end,
