@@ -29600,10 +29600,6 @@ ac("UIStroke",{
 Thickness=1,
 Transparency=.15,
 Color=Color3.new(1,1,1),
-},{
-ac("UIGradient",{
-Color=ColorSequence.new(Color3.fromHex"40c9ff",Color3.fromHex"e81cff")
-}),
 }),
 ac("ImageLabel",{
 Image=aj and aj[1],
