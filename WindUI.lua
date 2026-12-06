@@ -35940,6 +35940,9 @@ Image=options.PlaceholderImage or"messages-square",
 ImageSize=72,
 Justify="Left",
 })
+if serverImage.ElementFrame then
+serverImage.ElementFrame.LayoutOrder=1
+end
 local joinButton=section:Button({
 Title=options.ButtonTitle or"Join Discord",
 Icon=options.ButtonIcon or"external-link",
@@ -35951,6 +35954,9 @@ pcall(function()(setclipboard or toclipboard or set_clipboard)(inviteUrl)end)
 end
 end,
 })
+if joinButton.ElementFrame then
+joinButton.ElementFrame.LayoutOrder=2
+end
 local function updateImage(url)
 if not url or url==""then return end
 pcall(function()serverImage:SetImage(url,72)end)
