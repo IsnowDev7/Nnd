@@ -25106,8 +25106,24 @@ return
 end
 
 p.LiveThemeTime=p.LiveThemeTime+(u or 0)
--- A complete accent-color cycle takes about six seconds.
-local v=p.LiveThemeTime*0.16
+local themeName=string.lower(tostring(p.Theme.Name or""))
+local style={Speed=0.16,Drift=0.035,Phase=0,Strength=1}
+if string.find(themeName,"monokai",1,true)then
+style={Speed=0.13,Drift=0.045,Phase=0.2,Strength=0.9}
+elseif string.find(themeName,"cotton",1,true)then
+style={Speed=0.20,Drift=0.065,Phase=1.4,Strength=1.15}
+elseif string.find(themeName,"dracula",1,true)then
+style={Speed=0.17,Drift=0.055,Phase=2.4,Strength=1.05}
+elseif string.find(themeName,"nord",1,true)then
+style={Speed=0.10,Drift=0.032,Phase=3.1,Strength=0.72}
+elseif string.find(themeName,"ocean",1,true)then
+style={Speed=0.15,Drift=0.05,Phase=4.2,Strength=0.92}
+elseif string.find(themeName,"light",1,true)then
+style={Speed=0.085,Drift=0.022,Phase=5.1,Strength=0.55}
+elseif string.find(themeName,"dark",1,true)then
+style={Speed=0.12,Drift=0.04,Phase=5.8,Strength=0.8}
+end
+local v=p.LiveThemeTime*style.Speed
 
 local function shiftColor(x,z)
 if typeof(x)~="Color3"then
@@ -25117,9 +25133,9 @@ local A,B,C=Color3.toHSV(x)
 if B<0.08 then
 return x
 end
-local D=(A+v+math.sin(v*0.5+z)*0.035)%1
-local E=math.clamp(B+math.sin(v*math.pi*2+z)*0.10,0,1)
-local F=math.clamp(C+math.sin(v*math.pi+z)*0.045,0,1)
+local D=(A+v+math.sin(v*0.5+z+style.Phase)*style.Drift*style.Strength)%1
+local E=math.clamp(B+math.sin(v*math.pi*2+z+style.Phase)*0.10*style.Strength,0,1)
+local F=math.clamp(C+math.sin(v*math.pi+z+style.Phase)*0.045*style.Strength,0,1)
 return Color3.fromHSV(D,E,F)
 end
 
