@@ -35926,6 +35926,7 @@ local gui=game:GetService("GuiService")
 local invite=tostring(options.Invite or options.invite or options.Link or options.link or"")
 local code=invite:match("discord%.gg/([%w%-]+)")or invite:match("discordapp%.com/invite/([%w%-]+)")or invite
 local inviteUrl=invite:match("^https?://")and invite or("https://discord.gg/"..code)
+local manualImage=options.Image or options.ImageURL or options.ImageUrl
 local section=at:Section({
 Title=options.Name or"Discord Server",
 Desc=options.Description or"Loading Discord server information...",
@@ -35936,7 +35937,7 @@ BoxBorder=true,
 local serverImage=section:Image({
 Title="",
 Desc="",
-Image=options.PlaceholderImage or"messages-square",
+Image=manualImage or options.PlaceholderImage or"messages-square",
 ImageSize=72,
 Justify="Left",
 })
@@ -35983,7 +35984,7 @@ if guild.name then section:SetTitle(guild.name)end
 local online=payload.approximate_presence_count or 0
 local total=payload.approximate_member_count or 0
 section:SetDesc((options.Description or"Join the community").."\n"..tostring(total).." members • "..tostring(online).." online")
-if guild.id and guild.icon then
+if guild.id and guild.icon and not manualImage then
 local extension=string.sub(guild.icon,1,2)=="a_" and"gif"or"png"
 updateImage("https://cdn.discordapp.com/icons/"..guild.id.."/"..guild.icon.."."..extension.."?size=256")
 end
