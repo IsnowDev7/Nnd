@@ -29592,7 +29592,7 @@ Visible=false,
 Active=true,
 LayoutOrder=2,
 ZIndex=101,
-{
+},{
 ac("UICorner",{
 CornerRadius=UDim.new(1,0),
 }),
