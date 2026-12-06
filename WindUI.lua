@@ -25107,21 +25107,29 @@ end
 
 p.LiveThemeTime=p.LiveThemeTime+(u or 0)
 local themeName=string.lower(tostring(p.Theme.Name or""))
-local style={Speed=0.16,Drift=0.035,Phase=0,Strength=1}
-if string.find(themeName,"monokai",1,true)then
-style={Speed=0.13,Drift=0.045,Phase=0.2,Strength=0.9}
+local style={Speed=0.16,HueRange=0.012,Drift=0.020,Phase=0,Strength=1}
+if string.find(themeName,"emerald",1,true)then
+style={Speed=0.11,HueRange=0.018,Drift=0.024,Phase=0.6,Strength=0.82}
+elseif string.find(themeName,"midnight",1,true)then
+style={Speed=0.09,HueRange=0.012,Drift=0.018,Phase=1.1,Strength=0.68}
+elseif string.find(themeName,"crimson",1,true)then
+style={Speed=0.14,HueRange=0.020,Drift=0.026,Phase=1.8,Strength=0.92}
+elseif string.find(themeName,"mellowsi",1,true)then
+style={Speed=0.08,HueRange=0.014,Drift=0.018,Phase=2.1,Strength=0.62}
+elseif string.find(themeName,"monokai",1,true)then
+style={Speed=0.13,HueRange=0.025,Drift=0.028,Phase=0.2,Strength=0.9}
 elseif string.find(themeName,"cotton",1,true)then
-style={Speed=0.20,Drift=0.065,Phase=1.4,Strength=1.15}
+style={Speed=0.20,HueRange=0.032,Drift=0.040,Phase=1.4,Strength=1.15}
 elseif string.find(themeName,"dracula",1,true)then
-style={Speed=0.17,Drift=0.055,Phase=2.4,Strength=1.05}
+style={Speed=0.17,HueRange=0.025,Drift=0.034,Phase=2.4,Strength=1.05}
 elseif string.find(themeName,"nord",1,true)then
-style={Speed=0.10,Drift=0.032,Phase=3.1,Strength=0.72}
+style={Speed=0.10,HueRange=0.014,Drift=0.022,Phase=3.1,Strength=0.72}
 elseif string.find(themeName,"ocean",1,true)then
-style={Speed=0.15,Drift=0.05,Phase=4.2,Strength=0.92}
+style={Speed=0.15,HueRange=0.018,Drift=0.030,Phase=4.2,Strength=0.92}
 elseif string.find(themeName,"light",1,true)then
-style={Speed=0.085,Drift=0.022,Phase=5.1,Strength=0.55}
+style={Speed=0.085,HueRange=0.010,Drift=0.014,Phase=5.1,Strength=0.55}
 elseif string.find(themeName,"dark",1,true)then
-style={Speed=0.12,Drift=0.04,Phase=5.8,Strength=0.8}
+style={Speed=0.12,HueRange=0.008,Drift=0.018,Phase=5.8,Strength=0.8}
 end
 local v=p.LiveThemeTime*style.Speed
 
@@ -25133,7 +25141,8 @@ local A,B,C=Color3.toHSV(x)
 if B<0.08 then
 return x
 end
-local D=(A+v+math.sin(v*0.5+z+style.Phase)*style.Drift*style.Strength)%1
+-- Oscillate around the original hue instead of rotating through the rainbow.
+local D=(A+math.sin(v*0.5+z+style.Phase)*style.HueRange*style.Strength)%1
 local E=math.clamp(B+math.sin(v*math.pi*2+z+style.Phase)*0.10*style.Strength,0,1)
 local F=math.clamp(C+math.sin(v*math.pi+z+style.Phase)*0.045*style.Strength,0,1)
 return Color3.fromHSV(D,E,F)
