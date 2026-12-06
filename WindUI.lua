@@ -35934,16 +35934,27 @@ Icon=options.SectionIcon or"messages-square",
 Box=true,
 BoxBorder=true,
 })
-local serverImage=section:Image({
-Title="",
-Desc="",
-Image=manualImage or options.PlaceholderImage or"messages-square",
-ImageSize=72,
-Justify="Left",
-})
-if serverImage.ElementFrame then
-serverImage.ElementFrame.LayoutOrder=1
+local cardContent=section.ElementFrame and section.ElementFrame.Outline and section.ElementFrame.Outline.Content
+local serverImage
+local function updateImage(url)
+if not url or url==""or not cardContent then return end
+local nextImage=creator.Image(
+url,
+"DiscordCardIcon",
+8,
+"WindUI",
+"DiscordCard",
+true
+)
+if not nextImage then return end
+nextImage.Name="DiscordServerImage"
+nextImage.Size=UDim2.fromOffset(72,72)
+nextImage.LayoutOrder=-100
+nextImage.Parent=cardContent
+if serverImage then serverImage:Destroy()end
+serverImage=nextImage
 end
+updateImage(manualImage or options.PlaceholderImage or"messages-square")
 local joinButton=section:Button({
 Title=options.ButtonTitle or"Join Discord",
 Icon=options.ButtonIcon or"external-link",
@@ -35955,13 +35966,7 @@ pcall(function()(setclipboard or toclipboard or set_clipboard)(inviteUrl)end)
 end
 end,
 })
-if joinButton.ElementFrame then
-joinButton.ElementFrame.LayoutOrder=2
-end
-local function updateImage(url)
-if not url or url==""then return end
-pcall(function()serverImage:SetImage(url,72)end)
-end
+if joinButton.ElementFrame then joinButton.ElementFrame.LayoutOrder=2 end
 task.spawn(function()
 local requestFunction=creator.Request or http_request or(syn and syn.request)or request
 if not code or code==""or not requestFunction then return end
