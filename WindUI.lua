@@ -24980,6 +24980,9 @@ ThemeFallbacks=nil,
 
 
 ThemeChangeCallbacks={},
+LiveThemeEnabled=false,
+LiveThemeConnection=nil,
+LiveThemeTime=0,
 }
 
 function p.Init(r)
@@ -25002,6 +25005,10 @@ function p.DisconnectAll()
 for r,u in next,p.Signals do
 local v=table.remove(p.Signals,r)
 v:Disconnect()
+end
+if p.LiveThemeConnection then
+p.LiveThemeConnection:Disconnect()
+p.LiveThemeConnection=nil
 end
 end
 
@@ -25076,6 +25083,76 @@ p.UpdateTheme(nil,false,true,0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Ou
 for v,x in next,p.ThemeChangeCallbacks do
 p.SafeCallback(x,r,u)
 end
+end
+
+function p.SetLiveTheme(r)
+r=r==true
+p.LiveThemeEnabled=r
+
+if p.LiveThemeConnection then
+p.LiveThemeConnection:Disconnect()
+p.LiveThemeConnection=nil
+end
+
+if not r then
+p.UpdateTheme(nil,false,false)
+return false
+end
+
+p.LiveThemeTime=0
+p.LiveThemeConnection=d.Heartbeat:Connect(function(u)
+if not p.LiveThemeEnabled or not p.Theme then
+return
+end
+
+p.LiveThemeTime=p.LiveThemeTime+(u or 0)
+-- A complete accent-color cycle takes about six seconds.
+local v=p.LiveThemeTime*0.16
+
+local function shiftColor(x,z)
+if typeof(x)~="Color3"then
+return x
+end
+local A,B,C=Color3.toHSV(x)
+if B<0.08 then
+return x
+end
+local D=(A+v+math.sin(v*0.5+z)*0.035)%1
+local E=math.clamp(B+math.sin(v*math.pi*2+z)*0.10,0,1)
+local F=math.clamp(C+math.sin(v*math.pi+z)*0.045,0,1)
+return Color3.fromHSV(D,E,F)
+end
+
+local function shiftSequence(x,z)
+if typeof(x)~="ColorSequence"then
+return x
+end
+local A={}
+for _,B in ipairs(x.Keypoints)do
+table.insert(A,ColorSequenceKeypoint.new(B.Time,shiftColor(B.Value,z+B.Time)))
+end
+return ColorSequence.new(A)
+end
+
+for A,B in pairs(p.Objects)do
+local C=B.Object
+if C and C.Parent then
+for D,E in pairs(B.Properties or{})do
+local F=p.GetThemeProperty(E,p.Theme)
+local G=(#tostring(C.Name)+#tostring(D))*0.013
+if typeof(F)=="Color3"then
+C[D]=shiftColor(F,G)
+elseif typeof(F)=="table"and F.Color and F.Transparency then
+local H=C:FindFirstChild("LibraryGradient")
+if H then
+H.Color=shiftSequence(F.Color,G)
+end
+end
+end
+end
+end
+end)
+return true
 end
 
 function p.AddFontObject(r)
@@ -39194,6 +39271,17 @@ end
 end,
 })
 
+themeSection:Toggle({
+Title="Live Theme Colors",
+Desc="Continuously and smoothly shift the active theme's accent colors",
+Flag="LiveThemeColors",
+Value=true,
+Callback=function(value)
+av.WindUI:SetLiveTheme(value==true)
+end,
+})
+av.WindUI:SetLiveTheme(true)
+
 themeSection:Button({
 Title="Reset Theme",
 Desc="Return the interface to the default Dark palette",
@@ -40313,7 +40401,9 @@ return aa.Themes[aA]
 end
 return nil
 end
-
+function aa.SetLiveTheme(az,aA)
+return as.SetLiveTheme(aA)
+end
 function aa.GetThemes(az)
 return aa.Themes
 end
