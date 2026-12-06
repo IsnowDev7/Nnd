@@ -29833,8 +29833,7 @@ end
 
 ao.UIStroke.UIGradient.Color=as.Color
 ao.UIStroke.Transparency=ar.Color and 0 or 0.85
-if ak and ak.UIStroke and ak.UIStroke.UIGradient then
-ak.UIStroke.UIGradient.Color=as.Color
+if ak and ak.UIStroke then
 ak.UIStroke.Thickness=1
 ak.UIStroke.Transparency=ar.Color and 0 or 0.15
 end
