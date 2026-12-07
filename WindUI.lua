@@ -30449,11 +30449,6 @@ Padding=UDim.new(0,8),
 },nil,true)
 
 local rowBoxed=ag.Boxed==true
-if not rowBoxed and ag.Parent then
-pcall(function()
-rowBoxed=ag.Parent:GetAttribute("Boxed")==true
-end)
-end
 local d,f=ac(ah.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
