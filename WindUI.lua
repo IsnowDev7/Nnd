@@ -30448,7 +30448,12 @@ Padding=UDim.new(0,8),
 }),
 },nil,true)
 
-local rowBoxed=ag.Parent and ag.Parent:GetAttribute("Boxed")==true
+local rowBoxed=ag.Boxed==true
+if not rowBoxed and ag.Parent then
+pcall(function()
+rowBoxed=ag.Parent:GetAttribute("Boxed")==true
+end)
+end
 local d,f=ac(ah.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
@@ -30780,7 +30785,6 @@ ah.UIElements.Container.Size=UDim2.new(1,0,0,0)
 ah.UIElements.Container.AutomaticSize="Y"
 -- Child controls belong to the Paragraph surface.  Suppress their own
 -- glass cards so only the Paragraph border/glass is visible.
-ah.UIElements.Container:SetAttribute("Boxed",true)
 ah.UIElements.Main.Size=UDim2.new(1,0,0,0)
 ah.UIElements.Main.AutomaticSize="Y"
 
@@ -30817,6 +30821,7 @@ options.WindUI=af.WindUI
 options.Tab=af.Tab
 options.UIScale=af.UIScale
 options.ElementsModule=af.ElementsModule
+options.Boxed=true
 local childType,child=module:New(options)
 if child and child.ElementFrame then
 child.ElementFrame.Parent=ah.UIElements.Container
