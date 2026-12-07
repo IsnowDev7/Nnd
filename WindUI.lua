@@ -30456,36 +30456,13 @@ ImageTransparency=(not ah.Color and not rowBoxed)
 and(ag.Window.NewElements and"ElementBackgroundTransparency"or nil)
 or nil,
 },
-ImageColor3=ah.Color and(typeof(ah.Color)=="string"and Color3.fromHex(
-aa.Colors[ah.Color]
-)or typeof(ah.Color)=="Color3"and ah.Color)or nil,
-},{
-ah.UIElements.Container,
-au,
--- glass body: translucent, brighter at the top
-ab("UIGradient",{
-Rotation=90,
-Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.45),
-NumberSequenceKeypoint.new(0.5,0.6),
-NumberSequenceKeypoint.new(1,0.8),
-},
-}),
--- glass rim: squircle outline with the same radius as this element box
-ac(ah.UICorner,"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
-ImageColor3=Color3.new(1,1,1),
-ImageTransparency=rowBoxed and 1 or 0.7,
-},{
-ab("UIGradient",{
-Rotation=90,
-Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.2),
-NumberSequenceKeypoint.new(1,0.9),
-},
-}),
-}),
-ab("UIPadding",{
+ ImageColor3=ah.Color and(typeof(ah.Color)=="string"and Color3.fromHex(
+ aa.Colors[ah.Color]
+ )or typeof(ah.Color)=="Color3"and ah.Color)or nil,
+ },{
+ ah.UIElements.Container,
+ au,
+ ab("UIPadding",{
 PaddingTop=UDim.new(0,ah.UIPadding),
 PaddingLeft=UDim.new(0,ah.UIPadding),
 PaddingRight=UDim.new(0,ah.UIPadding),
