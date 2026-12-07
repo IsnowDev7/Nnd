@@ -25188,7 +25188,14 @@ end
 function p.UpdateFont(r)
 p.Font=r
 for u,v in next,p.FontObjects do
-v.FontFace=Font.new(r,v.FontFace.Weight,v.FontFace.Style)
+-- Some executors expose a UI Instance without Plugin capability on the
+-- current thread.  Keep the font refresh best-effort instead of allowing
+-- that Instance access to abort creation of a Paragraph or other element.
+pcall(function()
+local weight=v.FontFace.Weight
+local style=v.FontFace.Style
+v.FontFace=Font.new(r,weight,style)
+end)
 end
 end
 
