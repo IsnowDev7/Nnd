@@ -25161,7 +25161,7 @@ end
 
 for A,B in pairs(p.Objects)do
 local C=B.Object
-if C and C.Parent then
+if C and C.Parent and not C:GetAttribute("WindUIFixedColor") then
 for D,E in pairs(B.Properties or{})do
 local F=p.GetThemeProperty(E,p.Theme)
 local G=(#tostring(C.Name)+#tostring(D))*0.013
@@ -25297,6 +25297,9 @@ end
 
 function p.UpdateTheme(r,u,v,x,z,A)
 local function ApplyTheme(B)
+if B.Object:GetAttribute("WindUIFixedColor") then
+return
+end
 for C,F in pairs(B.Properties or{})do
 local G=p.GetThemeProperty(F,p.Theme)
 if G~=nil then
@@ -39880,6 +39883,7 @@ if d.Name=="Squircle" then
 pcall(function()
 d.ImageColor3=W.Color
 d.ImageTransparency=0
+d:SetAttribute("WindUIFixedColor",true)
 end)
 end
 end
@@ -39895,6 +39899,7 @@ if d.Name=="Squircle" then
 pcall(function()
 d.ImageColor3=W.Color
 d.ImageTransparency=0
+d:SetAttribute("WindUIFixedColor",true)
 end)
 end
 end
