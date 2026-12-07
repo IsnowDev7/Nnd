@@ -30770,12 +30770,31 @@ ag.ParagraphFrame=ah
 -- glass at the old fixed height when the content grows.  Start at zero
 -- height and let the vertical layout calculate the complete content height.
 ah.UIElements.Container.Size=UDim2.new(1,0,0,0)
-ah.UIElements.Container.AutomaticSize="Y"
+ah.UIElements.Container.AutomaticSize="None"
 -- Child controls belong to the Paragraph surface.  Suppress their own
 -- glass cards so only the Paragraph border/glass is visible.
 ah.UIElements.Container:SetAttribute("Boxed",true)
 ah.UIElements.Main.Size=UDim2.new(1,0,0,0)
-ah.UIElements.Main.AutomaticSize="Y"
+ah.UIElements.Main.AutomaticSize="None"
+
+local paragraphLayout=ah.UIElements.Container:FindFirstChildOfClass("UIListLayout")
+local function updateParagraphSize()
+if not paragraphLayout then
+return
+end
+local scale=tonumber(af.UIScale)or 1
+local contentHeight=paragraphLayout.AbsoluteContentSize.Y/scale
+local padding=tonumber(ah.UIPadding)or 0
+ah.UIElements.Container.Size=UDim2.new(1,0,0,contentHeight)
+ah.UIElements.Main.Size=UDim2.new(1,0,0,contentHeight+(padding*2))
+end
+if paragraphLayout then
+aa.AddSignal(
+paragraphLayout:GetPropertyChangedSignal("AbsoluteContentSize"),
+updateParagraphSize
+)
+task.defer(updateParagraphSize)
+end
 
 local imageSource=af.Image or af.ImageURL or af.ImageUrl or af.AssetId
 if imageSource then
