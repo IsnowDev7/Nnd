@@ -30770,16 +30770,7 @@ Desc=af.Desc or nil,
 
 Locked=af.Locked or false,
 }
-local paragraphParent=af.Parent
--- Build the rounded frame before parenting it.  Some executors reject a
--- Parent assignment while NewRoundFrame is still constructing descendants.
-af.Parent=nil
 local ah=a.load'I'(af)
-if paragraphParent then
-pcall(function()
-ah.UIElements.Main.Parent=paragraphParent
-end)
-end
 
 ag.ParagraphFrame=ah
 
