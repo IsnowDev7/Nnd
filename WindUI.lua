@@ -30788,6 +30788,15 @@ local ah=a.load'I'(af)
 
 ag.ParagraphFrame=ah
 
+-- Paragraphs can contain an image and any number of child elements.  The
+-- shared element frame normally fills its parent, which would leave the
+-- glass at the old fixed height when the content grows.  Start at zero
+-- height and let the vertical layout calculate the complete content height.
+ah.UIElements.Container.Size=UDim2.new(1,0,0,0)
+ah.UIElements.Container.AutomaticSize="Y"
+ah.UIElements.Main.Size=UDim2.new(1,0,0,0)
+ah.UIElements.Main.AutomaticSize="Y"
+
 local imageSource=af.Image or af.ImageURL or af.ImageUrl or af.AssetId
 if imageSource then
 imageSource=tostring(imageSource)
