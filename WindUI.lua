@@ -25188,14 +25188,7 @@ end
 function p.UpdateFont(r)
 p.Font=r
 for u,v in next,p.FontObjects do
--- Some executors expose a UI Instance without Plugin capability on the
--- current thread.  Keep the font refresh best-effort instead of allowing
--- that Instance access to abort creation of a Paragraph or other element.
-pcall(function()
-local weight=v.FontFace.Weight
-local style=v.FontFace.Style
-v.FontFace=Font.new(r,weight,style)
-end)
+v.FontFace=Font.new(r,v.FontFace.Weight,v.FontFace.Style)
 end
 end
 
@@ -25304,7 +25297,6 @@ end
 
 function p.UpdateTheme(r,u,v,x,z,A)
 local function ApplyTheme(B)
-pcall(function()
 if B.Object:GetAttribute("WindUIFixedColor") then
 return
 end
@@ -25370,7 +25362,6 @@ H:Destroy()
 end
 end
 end
-end)
 end
 
 if r then
@@ -30450,7 +30441,7 @@ Padding=UDim.new(0,8),
 }),
 },nil,true)
 
-local rowBoxed=ag.Boxed==true
+local rowBoxed=ag.Parent and ag.Parent:GetAttribute("Boxed")==true
 local d,f=ac(ah.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
@@ -30465,13 +30456,36 @@ ImageTransparency=(not ah.Color and not rowBoxed)
 and(ag.Window.NewElements and"ElementBackgroundTransparency"or nil)
 or nil,
 },
- ImageColor3=ah.Color and(typeof(ah.Color)=="string"and Color3.fromHex(
- aa.Colors[ah.Color]
- )or typeof(ah.Color)=="Color3"and ah.Color)or nil,
- },{
- ah.UIElements.Container,
- au,
- ab("UIPadding",{
+ImageColor3=ah.Color and(typeof(ah.Color)=="string"and Color3.fromHex(
+aa.Colors[ah.Color]
+)or typeof(ah.Color)=="Color3"and ah.Color)or nil,
+},{
+ah.UIElements.Container,
+au,
+-- glass body: translucent, brighter at the top
+ab("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.45),
+NumberSequenceKeypoint.new(0.5,0.6),
+NumberSequenceKeypoint.new(1,0.8),
+},
+}),
+-- glass rim: squircle outline with the same radius as this element box
+ac(ah.UICorner,"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+ImageColor3=Color3.new(1,1,1),
+ImageTransparency=rowBoxed and 1 or 0.7,
+},{
+ab("UIGradient",{
+Rotation=90,
+Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,0.2),
+NumberSequenceKeypoint.new(1,0.9),
+},
+}),
+}),
+ab("UIPadding",{
 PaddingTop=UDim.new(0,ah.UIPadding),
 PaddingLeft=UDim.new(0,ah.UIPadding),
 PaddingRight=UDim.new(0,ah.UIPadding),
@@ -30753,9 +30767,6 @@ local ab=aa.New
 local ac={}
 
 local ad=a.load's'.New
-local buttonModule=a.load'K'
-local toggleModule=a.load'N'
-local sliderModule=a.load'O'
 
 function ac.New(ae,af)
 af.Hover=false
@@ -30773,73 +30784,6 @@ Locked=af.Locked or false,
 local ah=a.load'I'(af)
 
 ag.ParagraphFrame=ah
-
--- Paragraphs can contain an image and any number of child elements.  The
--- shared element frame normally fills its parent, which would leave the
--- glass at the old fixed height when the content grows.  Start at zero
--- height and let the vertical layout calculate the complete content height.
-ah.UIElements.Container.Size=UDim2.new(1,0,0,0)
-ah.UIElements.Container.AutomaticSize="Y"
--- Child controls belong to the Paragraph surface.  Suppress their own
--- glass cards so only the Paragraph border/glass is visible.
-ah.UIElements.Main.Size=UDim2.new(1,0,0,0)
-ah.UIElements.Main.AutomaticSize="Y"
-
-local imageSource=af.Image or af.ImageURL or af.ImageUrl or af.AssetId
-if imageSource then
-imageSource=tostring(imageSource)
-if string.match(imageSource,"^%d+$")then
-imageSource="rbxassetid://"..imageSource
-end
-local imageObject=aa.Image(
-imageSource,
-af.Title or"Paragraph Image",
-af.Window.ElementConfig.UICorner,
-af.Window.Folder,
-"ParagraphImage",
-true,
-af.ImageThemed
-)
-if imageObject then
-imageObject.Size=UDim2.new(1,0,0,af.ImageHeight or 96)
-imageObject.Parent=ah.UIElements.Container
-if imageObject.ImageLabel then
-imageObject.ImageLabel.ScaleType=af.ImageScaleType or"Fit"
-end
-end
-end
-
-local function addChildControl(module,options)
-options=options or{}
-options.Parent=ah.UIElements.Container
-options.ParentConfig=af
-options.Window=af.Window
-options.WindUI=af.WindUI
-options.Tab=af.Tab
-options.UIScale=af.UIScale
-options.ElementsModule=af.ElementsModule
-options.Boxed=true
-local childType,child=module:New(options)
-if child and child.ElementFrame then
-child.ElementFrame.Parent=ah.UIElements.Container
-end
-return childType,child
-end
-
-if af.Controls then
-for _,control in next,af.Controls do
-local controlType=string.lower(tostring(control.Type or control.type or"Button"))
-if controlType=="button"then
-addChildControl(buttonModule,control)
-elseif controlType=="toggle"or controlType=="checkbox"then
-control.Type=controlType=="checkbox"and"Checkbox"or"Toggle"
-addChildControl(toggleModule,control)
-elseif controlType=="slider"then
-addChildControl(sliderModule,control)
-end
-end
-end
-
 if af.Buttons and#af.Buttons>0 then
 local ai=ab("Frame",{
 Size=UDim2.new(1,0,0,38),
@@ -36795,17 +36739,13 @@ ak.SetThemeTag(as.UIElements.Main.Outline,{
 ImageTransparency="TabBorderTransparency",
 },0.15)
 end
-pcall(function()
 ak.SetThemeTag(as.UIElements.Main.Frame.TextLabel,{
 TextTransparency="TabTextTransparency",
 },0.15)
-end)
 if as.UIElements.Icon and not as.IconColor then
-pcall(function()
 ak.SetThemeTag(as.UIElements.Icon.ImageLabel,{
 ImageTransparency="TabIconTransparency",
 },0.15)
-end)
 end
 as.Selected=false
 end
@@ -36819,17 +36759,13 @@ ak.SetThemeTag(ao.Tabs[aq].UIElements.Main.Outline,{
 ImageTransparency="TabBorderTransparencyActive",
 },0.15)
 end
-pcall(function()
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Main.Frame.TextLabel,{
 TextTransparency="TabTextTransparencyActive",
 },0.15)
-end)
 if ao.Tabs[aq].UIElements.Icon and not ao.Tabs[aq].IconColor then
-pcall(function()
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Icon.ImageLabel,{
 ImageTransparency="TabIconTransparencyActive",
 },0.15)
-end)
 end
 ao.Tabs[aq].Selected=true
 
@@ -40728,10 +40664,7 @@ local b=true
 
 local d=aa.Themes[aA.Theme or"Dark"]
 
--- Keep the window's declared Theme as the active public theme as well.
--- CreateWindow used to update only the renderer, causing AddSettingsTab()
--- and live-theme animation to read the old default theme instead.
-aa.Theme=d
+
 as.SetTheme(d)
 
 local f=gethwid or function()
