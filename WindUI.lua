@@ -30794,6 +30794,9 @@ ag.ParagraphFrame=ah
 -- height and let the vertical layout calculate the complete content height.
 ah.UIElements.Container.Size=UDim2.new(1,0,0,0)
 ah.UIElements.Container.AutomaticSize="Y"
+-- Child controls belong to the Paragraph surface.  Suppress their own
+-- glass cards so only the Paragraph border/glass is visible.
+ah.UIElements.Container:SetAttribute("Boxed",true)
 ah.UIElements.Main.Size=UDim2.new(1,0,0,0)
 ah.UIElements.Main.AutomaticSize="Y"
 
@@ -30813,10 +30816,10 @@ true,
 af.ImageThemed
 )
 if imageObject then
-imageObject.Size=UDim2.new(1,0,0,af.ImageHeight or 160)
+imageObject.Size=UDim2.new(1,0,0,af.ImageHeight or 96)
 imageObject.Parent=ah.UIElements.Container
 if imageObject.ImageLabel then
-imageObject.ImageLabel.ScaleType=af.ImageScaleType or"Crop"
+imageObject.ImageLabel.ScaleType=af.ImageScaleType or"Fit"
 end
 end
 end
@@ -40731,7 +40734,10 @@ local b=true
 
 local d=aa.Themes[aA.Theme or"Dark"]
 
-
+-- Keep the window's declared Theme as the active public theme as well.
+-- CreateWindow used to update only the renderer, causing AddSettingsTab()
+-- and live-theme animation to read the old default theme instead.
+aa.Theme=d
 as.SetTheme(d)
 
 local f=gethwid or function()
