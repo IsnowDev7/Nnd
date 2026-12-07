@@ -36804,13 +36804,17 @@ ak.SetThemeTag(as.UIElements.Main.Outline,{
 ImageTransparency="TabBorderTransparency",
 },0.15)
 end
+pcall(function()
 ak.SetThemeTag(as.UIElements.Main.Frame.TextLabel,{
 TextTransparency="TabTextTransparency",
 },0.15)
+end)
 if as.UIElements.Icon and not as.IconColor then
+pcall(function()
 ak.SetThemeTag(as.UIElements.Icon.ImageLabel,{
 ImageTransparency="TabIconTransparency",
 },0.15)
+end)
 end
 as.Selected=false
 end
@@ -36824,13 +36828,17 @@ ak.SetThemeTag(ao.Tabs[aq].UIElements.Main.Outline,{
 ImageTransparency="TabBorderTransparencyActive",
 },0.15)
 end
+pcall(function()
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Main.Frame.TextLabel,{
 TextTransparency="TabTextTransparencyActive",
 },0.15)
+end)
 if ao.Tabs[aq].UIElements.Icon and not ao.Tabs[aq].IconColor then
+pcall(function()
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Icon.ImageLabel,{
 ImageTransparency="TabIconTransparencyActive",
 },0.15)
+end)
 end
 ao.Tabs[aq].Selected=true
 
