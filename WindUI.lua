@@ -25304,6 +25304,7 @@ end
 
 function p.UpdateTheme(r,u,v,x,z,A)
 local function ApplyTheme(B)
+pcall(function()
 if B.Object:GetAttribute("WindUIFixedColor") then
 return
 end
@@ -25369,6 +25370,7 @@ H:Destroy()
 end
 end
 end
+end)
 end
 
 if r then
