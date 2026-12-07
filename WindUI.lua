@@ -30767,6 +30767,9 @@ local ab=aa.New
 local ac={}
 
 local ad=a.load's'.New
+local buttonModule=a.load'K'
+local toggleModule=a.load'N'
+local sliderModule=a.load'O'
 
 function ac.New(ae,af)
 af.Hover=false
@@ -30784,6 +30787,61 @@ Locked=af.Locked or false,
 local ah=a.load'I'(af)
 
 ag.ParagraphFrame=ah
+
+local imageSource=af.Image or af.ImageURL or af.ImageUrl or af.AssetId
+if imageSource then
+imageSource=tostring(imageSource)
+if string.match(imageSource,"^%d+$")then
+imageSource="rbxassetid://"..imageSource
+end
+local imageObject=aa.Image(
+imageSource,
+af.Title or"Paragraph Image",
+af.Window.ElementConfig.UICorner,
+af.Window.Folder,
+"ParagraphImage",
+true,
+af.ImageThemed
+)
+if imageObject then
+imageObject.Size=UDim2.new(1,0,0,af.ImageHeight or 160)
+imageObject.Parent=ah.UIElements.Container
+if imageObject.ImageLabel then
+imageObject.ImageLabel.ScaleType=af.ImageScaleType or"Crop"
+end
+end
+end
+
+local function addChildControl(module,options)
+options=options or{}
+options.Parent=ah.UIElements.Container
+options.ParentConfig=af
+options.Window=af.Window
+options.WindUI=af.WindUI
+options.Tab=af.Tab
+options.UIScale=af.UIScale
+options.ElementsModule=af.ElementsModule
+local childType,child=module:New(options)
+if child and child.ElementFrame then
+child.ElementFrame.Parent=ah.UIElements.Container
+end
+return childType,child
+end
+
+if af.Controls then
+for _,control in next,af.Controls do
+local controlType=string.lower(tostring(control.Type or control.type or"Button"))
+if controlType=="button"then
+addChildControl(buttonModule,control)
+elseif controlType=="toggle"or controlType=="checkbox"then
+control.Type=controlType=="checkbox"and"Checkbox"or"Toggle"
+addChildControl(toggleModule,control)
+elseif controlType=="slider"then
+addChildControl(sliderModule,control)
+end
+end
+end
+
 if af.Buttons and#af.Buttons>0 then
 local ai=ab("Frame",{
 Size=UDim2.new(1,0,0,38),
