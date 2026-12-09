@@ -25474,7 +25474,12 @@ return l.AddIcons(r,u)
 end
 
 function p.New(r,u,v)
-local x=Instance.new(r)
+local parent=u and u.Parent
+if parent then
+local ref=cloneref or clonereference
+parent=ref and ref(parent) or parent
+end
+local x=parent and Instance.new(r,parent) or Instance.new(r)
 
 local function setProperty(object,name,value)
 if name=="Parent" and value then
@@ -25491,7 +25496,7 @@ setProperty(x,z,A)
 end
 
 for z,A in next,u or{}do
-if z~="ThemeTag"then
+if z~="ThemeTag" and z~="Parent" then
 setProperty(x,z,A)
 end
 if p.Localization and p.Localization.Enabled and z=="Text"then
