@@ -169,7 +169,12 @@ BackgroundTransparency=1,
 
 for u,v in next,h do
 if not table.find({"ThemeTag"},u)then
+if u=="Parent" and v then
+local ref=cloneref or clonereference
+r[u]=ref and ref(v) or v
+else
 r[u]=v
+end
 end
 end
 
