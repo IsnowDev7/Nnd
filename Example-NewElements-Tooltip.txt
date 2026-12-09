@@ -6,6 +6,7 @@ local WindUI = loadstring(game:HttpGet(LIB_URL))()
 
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
+local IMAGE_ID = "rbxassetid://112634880544308"
 local Notify = function(title, content, icon)
     WindUI:Notify({
         Title = title,
@@ -81,9 +82,33 @@ local Controls = Main:Section({
 })
 
 Controls:Paragraph({
-    Title = "Exact WindUI API",
-    Desc = "This example only calls constructors present in the active library registry.",
-    Icon = "info",
+    Title = "loc:WELCOME",
+    Desc = "Paragraph supports buttons, images, thumbnails, and tags.",
+    Image = "info",
+    ImageSize = 30,
+    Color = "Blue",
+    Buttons = {
+        { Title = "Docs", Icon = "book-open", Variant = "Primary", Callback = function() Notify("Paragraph", "Docs clicked.", "book-open") end },
+        { Title = "Close", Icon = "x", Variant = "White", Callback = function() Notify("Paragraph", "Close clicked.", "x") end },
+        { Title = "More", Icon = "ellipsis", Variant = "Secondary", Callback = function() Notify("Paragraph", "More clicked.", "ellipsis") end },
+    },
+})
+
+Controls:Paragraph({
+    Title = "Paragraph with tags",
+    Desc = "Text-only paragraph with tags.",
+    Tags = {
+        { Title = "Info", Icon = "info", Color = Color3.fromHex("#039be5") },
+        { Title = "Border", Border = true },
+    },
+})
+
+Controls:Paragraph({
+    Title = "Paragraph with thumbnail",
+    Desc = "Thumbnail displayed above the content.",
+    Thumbnail = IMAGE_ID,
+    ThumbnailSize = 100,
+    Locked = false,
 })
 
 Controls:Button({
