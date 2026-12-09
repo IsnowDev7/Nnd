@@ -29043,11 +29043,15 @@ if ah.Icon then
 ai=ab.Image(ah.Icon,ah.Icon,0,af.Window,"Tag",false)
 
 ai.Size=UDim2.new(0,ah.IconSize,0,ah.IconSize)
-ai.ImageLabel.ImageColor3=typeof(ah.Color)=="Color3"
-and ab.GetTextColorForHSB(ah.Color)
-or typeof(ah.Color)=="string"
-and(ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme)))
-or nil
+local iconColor
+if typeof(ah.Color)=="Color3"then
+iconColor=ab.GetTextColorForHSB(ah.Color)
+elseif typeof(ah.Color)=="string"then
+iconColor=ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme))
+end
+if typeof(iconColor)=="Color3"then
+ai.ImageLabel.ImageColor3=iconColor
+end
 end
 
 local aj=ac("TextLabel",{
