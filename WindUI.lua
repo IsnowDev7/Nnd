@@ -38710,6 +38710,45 @@ function aw.SetToggleKey(B,C)
 aw.ToggleKey=C
 end
 
+function aw.BindShortcut(B,C,D,E)
+E=E or{}
+local handle={
+Enabled=true,
+Connection=nil,
+Description=E.Description,
+}
+local function modifierDown(name)
+if name=="Ctrl"or name=="Control"then
+return af:IsKeyDown(Enum.KeyCode.LeftControl)or af:IsKeyDown(Enum.KeyCode.RightControl)
+elseif name=="Shift"then
+return af:IsKeyDown(Enum.KeyCode.LeftShift)or af:IsKeyDown(Enum.KeyCode.RightShift)
+elseif name=="Alt"then
+return af:IsKeyDown(Enum.KeyCode.LeftAlt)or af:IsKeyDown(Enum.KeyCode.RightAlt)
+elseif name=="Super"or name=="Meta"then
+return af:IsKeyDown(Enum.KeyCode.LeftSuper)or af:IsKeyDown(Enum.KeyCode.RightSuper)
+end
+return true
+end
+handle.Connection=an.AddSignal(af.InputBegan,function(F,G)
+if G or not handle.Enabled or aw.Destroyed then return end
+if aw.Closed and not E.EnabledWhenClosed then return end
+if F.UserInputType~=Enum.UserInputType.Keyboard or F.KeyCode~=C then return end
+for H,I in next,{"Ctrl","Shift","Alt","Super"}do
+if E[I] and not modifierDown(I)then return end
+end
+an.SafeCallback(D,F)
+end)
+function handle:SetEnabled(F)
+handle.Enabled=F~=false
+return handle
+end
+function handle:Disconnect()
+handle.Enabled=false
+if handle.Connection then handle.Connection:Disconnect()end
+end
+return handle
+end
+
 function aw.SetTitle(B,C)
 aw.Title=C
 z.Text=C
