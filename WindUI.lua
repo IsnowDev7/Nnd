@@ -26961,31 +26961,7 @@ ImageTransparency=1,
 Visible=not ak,
 }),
 
-ab.NewRoundFrame(am,"SquircleGlass",{
-ThemeTag={
-ImageColor3="White",
-},
-Size=UDim2.new(1,1,1,1),
 
-ImageTransparency=0.9,
-AnchorPoint=Vector2.new(0.5,0.5),
-Position=UDim2.new(0.5,0,0.5,0),
-Name="Outline",
-},{
-
-
-
-
-
-
-
-
-
-
-
-
-
-}),
 
 ab.NewRoundFrame(am,"Squircle",{
 Size=UDim2.new(1,0,1,0),
@@ -27104,15 +27080,6 @@ ImageColor3="Placeholder",
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=0.85,
 }),
-not am and ab.NewRoundFrame(an-1,"SquircleGlass",{
-ThemeTag={
-ImageColor3="Outline",
-},
-Size=UDim2.new(1,1,1,1),
-AnchorPoint=Vector2.new(0.5,0.5),
-Position=UDim2.new(0.5,0,0.5,0),
-ImageTransparency=0.8,
-})or nil,
 ab.NewRoundFrame(an,"Squircle",{
 Size=UDim2.new(1,0,1,0),
 Name="Frame",
@@ -28834,15 +28801,6 @@ ImageColor3="Placeholder",
 Size=UDim2.new(1,0,1,0),
 ImageTransparency=0.85,
 }),
-not aj and ab.NewRoundFrame(ak,"SquircleGlass",{
-ThemeTag={
-ImageColor3="Outline",
-},
-Size=UDim2.new(1,1,1,1),
-ImageTransparency=0.9,
-AnchorPoint=Vector2.new(0.5,0.5),
-Position=UDim2.new(0.5,0,0.5,0),
-})or nil,
 ab.NewRoundFrame(ak,"Squircle",{
 Size=UDim2.new(1,0,1,0),
 Name="Frame",
@@ -29098,15 +29056,7 @@ ImageColor3=ah.Color,
 },
 },{
 ak,
-ab.NewRoundFrame(ah.Radius+1,"SquircleGlass",{
-Size=UDim2.new(1,1,1,1),
-AnchorPoint=Vector2.new(0.5,0.5),
-Position=UDim2.new(0.5,0,0.5,0),
-ThemeTag={
-ImageColor3="White",
-},
-ImageTransparency=0.75,
-}),
+
 ac("Frame",{
 Size=UDim2.new(0,0,1,0),
 AutomaticSize="X",
@@ -30500,16 +30450,16 @@ au,
 ab("UIGradient",{
 Rotation=90,
 Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,0.45),
-NumberSequenceKeypoint.new(0.5,0.6),
-NumberSequenceKeypoint.new(1,0.8),
+NumberSequenceKeypoint.new(0,1),
+NumberSequenceKeypoint.new(0.5,1),
+NumberSequenceKeypoint.new(1,1),
 },
 }),
 -- glass rim: squircle outline with the same radius as this element box
 ac(ah.UICorner,"SquircleOutline",{
 Size=UDim2.new(1,0,1,0),
 ImageColor3=Color3.new(1,1,1),
-ImageTransparency=rowBoxed and 1 or 0.7,
+ImageTransparency=1,
 },{
 ab("UIGradient",{
 Rotation=90,
@@ -31082,14 +31032,7 @@ BackgroundColor3=Color3.new(1,1,1),
 Name="Highlight",
 BackgroundTransparency=1,
 },{
-ab.NewRoundFrame(9999,"SquircleGlass",{
-Size=UDim2.new(1,1,1,1),
-ImageColor3=Color3.new(1,1,1),
-Name="SquircleGlass",
-ImageTransparency=0.5,
-AnchorPoint=Vector2.new(0.5,0.5),
-Position=UDim2.new(0.5,0,0.5,0),
-}),
+
 ab.NewRoundFrame(an,"Squircle",{
 Size=UDim2.new(1,0,1,0),
 Name="GlassBackground",
@@ -31415,22 +31358,7 @@ ImageColor3="Checkbox",
 },
 ImageTransparency=1,
 }),
-ab.NewRoundFrame(al,"Glass-1.4",{
-Size=UDim2.new(1,0,1,0),
-Name="Stroke",
-ThemeTag={
-ImageColor3="CheckboxBorder",
-ImageTransparency="CheckboxBorderTransparency",
-},
-},{
 
-
-
-
-
-
-
-}),
 
 am,
 },true)
@@ -31764,12 +31692,7 @@ ImageColor3="SliderThumb",
 },
 Name="Thumb",
 },{
-ae.NewRoundFrame(999,"SquircleGlass",{
-Size=UDim2.new(1,0,1,0),
-ImageColor3=Color3.new(1,1,1),
-Name="Highlight",
-ImageTransparency=0.5,
-}),
+
 }),
 }),
 })
@@ -33014,28 +32937,7 @@ ImageColor3="DropdownTabBackground",
 Active=not ay.Locked,
 },
 {
-ak.NewRoundFrame(aq.MenuCorner-aq.MenuPadding,"Glass-1.4",{
-Size=UDim2.new(1,0,1,0),
-ThemeTag={
-ImageColor3="DropdownTabBorder",
-},
-ImageTransparency=1,
-Name="Highlight",
-},{
-
-
-
-
-
-
-
-
-
-
-
-
-
-}),
+ak.
 al("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
@@ -34925,13 +34827,7 @@ AnchorPoint=Vector2.new(1,0),
 Position=UDim2.new(1,0,0,0),
 ZIndex=2,
 },{
-aa.NewRoundFrame(as.UICorner,"SquircleGlass",{
-Size=UDim2.new(1,0,1,0),
-ThemeTag={
-ImageColor3="Outline",
-},
-ImageTransparency=0.55,
-}),
+,
 },true)
 
 function aw.Lock(ay)
@@ -36204,30 +36100,7 @@ ImageColor3="TabBackground",
 },
 ImageTransparency=1,
 },{
-ak.NewRoundFrame(ar.UICorner-1,"Glass-1.4",{
-Size=UDim2.new(1,1,1,1),
-ThemeTag={
-ImageColor3="TabBorder",
-},
-AnchorPoint=Vector2.new(0.5,0.5),
-Position=UDim2.new(0.5,0,0.5,0),
-ImageTransparency=1,
-Name="Outline",
-},{
-
-
-
-
-
-
-
-
-
-
-
-
-
-}),
+ak.
 ak.NewRoundFrame(ar.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
