@@ -1,7 +1,7 @@
 -- WindUI exact-component compatibility example
 -- Every component used below exists in the published WindUI element registry.
 
-local LIB_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/e4ae14d151dc9bd6be16a2ba4eb1890f4d401cbc/WindUI.lua"
+local LIB_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/1a72a1e78496d9435ba142cb20ceb076bd7b21f3/WindUI.lua"
 local WindUI = loadstring(game:HttpGet(LIB_URL))()
 
 local Players = game:GetService("Players")
