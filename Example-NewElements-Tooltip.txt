@@ -28,7 +28,7 @@ localPlayer.CharacterAdded:Connect(function(character) playerCharacter = charact
 local Camera = Workspace.CurrentCamera
 
 local LIB_FILE = "Main.luau"
-local LIB_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/bb46541/WindUI.lua"
+local LIB_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/81ebcc9/WindUI.lua"
 
 local IMAGE_ID = "rbxassetid://7229442422" -- decal mẫu trong tài liệu Roblox
 local VIDEO_ID = "rbxassetid://5608384572" -- video mẫu trong tài liệu Roblox
