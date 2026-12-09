@@ -167,16 +167,19 @@ ThemeTag=h and h.ThemeTag or nil,
 BackgroundTransparency=1,
 },i)
 
-for u,v in next,h do
-if not table.find({"ThemeTag"},u)then
-local ok=pcall(function()
-if u=="Parent" and v then
+local function setProperty(object,name,value)
+if name=="Parent" and value then
 local ref=cloneref or clonereference
-r[u]=ref and ref(v) or v
-else
-r[u]=v
+value=ref and ref(value) or value
 end
+pcall(function()
+object[name]=value
 end)
+end
+
+for name,value in next,h do
+if name~="ThemeTag" then
+setProperty(r,name,value)
 end
 end
 
