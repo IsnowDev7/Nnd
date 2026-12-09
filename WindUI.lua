@@ -39726,6 +39726,65 @@ L,
 return M
 end
 
+function aw.SideBarLabel(J,L)
+L=typeof(L)=="table"and L or{Title=tostring(L or"")}
+local M=ao("TextLabel",{
+Size=UDim2.new(1,0,0,24),
+AutomaticSize="Y",
+BackgroundTransparency=1,
+Text=tostring(L.Title or L.Text or""),
+TextWrapped=true,
+TextXAlignment=L.TextXAlignment or"Left",
+TextYAlignment="Center",
+Font=L.Font or Enum.Font.GothamMedium,
+TextSize=L.TextSize or 12,
+TextTransparency=L.TextTransparency or 0,
+ThemeTag={TextColor3=L.TextColor3 or"Text"},
+})
+M.Parent=aw.UIElements.SideBar.Frame
+return M
+end
+
+function aw.SideBarButton(J,L)
+L=typeof(L)=="table"and L or{Title=tostring(L or"")}
+local M=ao("TextButton",{
+Size=UDim2.new(1,0,0,30),
+AutoButtonColor=false,
+BackgroundTransparency=0.85,
+Text=tostring(L.Title or L.Text or""),
+TextXAlignment="Left",
+TextYAlignment="Center",
+Font=L.Font or Enum.Font.GothamMedium,
+TextSize=L.TextSize or 12,
+ThemeTag={
+BackgroundColor3=L.BackgroundColor3 or"ElementBackground",
+TextColor3=L.TextColor3 or"Text",
+},
+})
+local N=ao("UICorner",{CornerRadius=UDim.new(0,6)})
+N.Parent=M
+M.Parent=aw.UIElements.SideBar.Frame
+if typeof(L.Callback)=="function"then
+an.AddSignal(M.MouseButton1Click,function()
+L.Callback(M)
+end)
+end
+return M
+end
+
+function aw.SideBarSpace(J,L)
+local M=ao("Frame",{
+Size=UDim2.new(1,0,0,tonumber(L)or 8),
+BackgroundTransparency=1,
+})
+M.Parent=aw.UIElements.SideBar.Frame
+return M
+end
+
+function aw.SideBarDivider(J)
+return aw:Divider()
+end
+
 local J=a.load'u'
 function aw.Dialog(L,M)
 local N={
