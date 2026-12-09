@@ -25824,6 +25824,9 @@ return H
 end
 
 function p.Color3ToHSB(v)
+if typeof(v)~="Color3"then
+v=Color3.fromRGB(255,48,48)
+end
 local x,z,A=v.R,v.G,v.B
 local B=math.max(x,z,A)
 local C=math.min(x,z,A)
@@ -25854,6 +25857,9 @@ b=J,
 end
 
 function p.GetPerceivedBrightness(v)
+if typeof(v)~="Color3"then
+v=Color3.fromRGB(255,48,48)
+end
 local x=v.R
 local z=v.G
 local A=v.B

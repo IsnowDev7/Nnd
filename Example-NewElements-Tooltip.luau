@@ -58,7 +58,7 @@ Window:Tag({
 
 Window:CreateTopbarButton("Notify", "bell", function()
     Notify("WindUI", "The exact component demo is running.", "check")
-end, 990)
+end, 990, false, Color3.fromHex("#ff3030"), 18)
 
 local shortcut = Window:BindShortcut(Enum.KeyCode.K, function()
     Notify("Shortcut", "Ctrl + K pressed.", "keyboard")
