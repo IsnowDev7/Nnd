@@ -29047,6 +29047,7 @@ ai.ImageLabel.ImageColor3=typeof(ah.Color)=="Color3"
 and ab.GetTextColorForHSB(ah.Color)
 or typeof(ah.Color)=="string"
 and(ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme)))
+or nil
 end
 
 local aj=ac("TextLabel",{
@@ -29057,7 +29058,7 @@ Font=Enum.Font.Arimo,
 Text=ah.Title,
 TextColor3=typeof(ah.Color)=="Color3"and ab.GetTextColorForHSB(ah.Color)or typeof(
 ah.Color
-)=="string"and(ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme))),
+)=="string"and(ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme)))or nil,
 LayoutOrder=9999,
 })
 
