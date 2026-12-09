@@ -24878,7 +24878,7 @@ local m
 
 local p
 p={
-Font="rbxasset://fonts/families/Arimo.json",
+Font=Enum.Font.Arimo,
 Localization=nil,
 CanDraggable=true,
 Theme=nil,
@@ -25185,7 +25185,7 @@ return r
 end
 
 function p.UpdateFont(r)
-p.Font="rbxasset://fonts/families/Arimo.json"
+p.Font=Enum.Font.Arimo
 end
 
 function p.GetThemeProperty(r,u)
@@ -26173,7 +26173,7 @@ TextColor3="NotificationTitle",
 TextTransparency="NotificationTitleTransparency",
 },
 Text=h.Title,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 }),
 d("UIListLayout",{
 Padding=UDim.new(0,f.UIPadding/3),
@@ -26195,7 +26195,7 @@ TextColor3="NotificationContent",
 TextTransparency="NotificationContentTransparency",
 },
 Text=h.Content,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Parent=p,
 })
 end
@@ -26978,7 +26978,7 @@ HorizontalAlignment="Center",
 an,
 ac("TextLabel",{
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Text=ae or"Button",
 ThemeTag={
 TextColor3=(ah~="Primary"and ah~="White")and"Text",
@@ -27041,7 +27041,7 @@ local aq=ah=="Textarea"
 local ar=ac("TextBox",{
 BackgroundTransparency=1,
 TextSize=17,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Size=UDim2.new(1,ao and-29 or 0,1,0),
 PlaceholderText=ae,
 ClearTextOnFocus=al or false,
@@ -27359,7 +27359,7 @@ local ar=ac("TextLabel",{
 AutomaticSize="XY",
 BackgroundTransparency=1,
 Text=ag.KeySystem.Title or ag.Title,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={
 TextColor3="Text",
 },
@@ -27373,7 +27373,7 @@ Text="Key System",
 AnchorPoint=Vector2.new(1,0.5),
 Position=UDim2.new(1,0,0.5,0),
 TextTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={
 TextColor3="Text",
 },
@@ -27416,7 +27416,7 @@ if ag.KeySystem.Note and ag.KeySystem.Note~=""then
 aw=ac("TextLabel",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextXAlignment="Left",
 Text=ag.KeySystem.Note,
 TextSize=18,
@@ -27456,7 +27456,7 @@ ThemeTag={
 TextColor3="Text",
 },
 TextSize=18,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 BackgroundTransparency=1,
 AutomaticSize="XY",
 AnchorPoint=Vector2.new(0.5,0.5),
@@ -27607,7 +27607,7 @@ g,
 ac("TextLabel",{
 Text="Select Service",
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={TextColor3="Text"},
 TextTransparency=0.2,
 TextSize=16,
@@ -27679,7 +27679,7 @@ HorizontalAlignment="Center",
 ac("TextLabel",{
 Text=l.Title or m.Name,
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={TextColor3="Text"},
 TextTransparency=0.05,
 TextSize=18,
@@ -27691,7 +27691,7 @@ TextXAlignment="Left",
 ac("TextLabel",{
 Text=l.Desc or"",
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={TextColor3="Text"},
 TextTransparency=0.2,
 TextSize=16,
@@ -28234,7 +28234,7 @@ AutomaticSize="Y",
 BackgroundTransparency=1,
 Text=ag.Title,
 TextXAlignment="Left",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={
 TextColor3="PopupTitle",
 },
@@ -28273,7 +28273,7 @@ if ag.Content and ag.Content~=""then
 ap=ac("TextLabel",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextXAlignment="Left",
 Text=ag.Content,
 TextSize=18,
@@ -28308,7 +28308,7 @@ ThemeTag={
 TextColor3="Text",
 },
 TextSize=18,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 BackgroundTransparency=1,
 AutomaticSize="XY",
 AnchorPoint=Vector2.new(0.5,0.5),
@@ -28777,7 +28777,7 @@ end
 local an=ac("TextLabel",{
 BackgroundTransparency=1,
 TextSize=17,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Size=UDim2.new(1,al and-29 or 0,1,0),
 TextXAlignment="Left",
 ThemeTag={
@@ -29028,7 +29028,7 @@ local aj=ac("TextLabel",{
 BackgroundTransparency=1,
 AutomaticSize="XY",
 TextSize=ah.TextSize,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Text=ah.Title,
 TextColor3=typeof(ah.Color)=="Color3"and ab.GetTextColorForHSB(ah.Color)or typeof(
 ah.Color
@@ -29576,7 +29576,7 @@ local ah
 local ai=ac("TextLabel",{
 Text=af.Title,
 TextSize=17,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 BackgroundTransparency=1,
 AutomaticSize="XY",
 })
@@ -29883,7 +29883,7 @@ local al=ac("TextLabel",{
 AutomaticSize="XY",
 TextWrapped=aj,
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Text=ae,
 TextSize=ai=="Small"and 15 or 17,
 TextTransparency=1,
@@ -30164,7 +30164,7 @@ TextTransparency=ar=="Desc"and 0.3 or 0,
 TextWrapped=true,
 Size=UDim2.new(ah.Justify=="Between"and 1 or 0,0,0,0),
 AutomaticSize=ah.Justify=="Between"and"Y"or"XY",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 })
 end
 
@@ -30305,7 +30305,7 @@ as.ImageLabel.ImageTransparency=0.4
 local at=ab("TextLabel",{
 Text="Locked",
 TextSize=18,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 AutomaticSize="XY",
 BackgroundTransparency=1,
 TextColor3=Color3.new(1,1,1),
@@ -30437,7 +30437,9 @@ Padding=UDim.new(0,8),
 }),
 },nil,true)
 
-local rowBoxed=ag.Parent and ag.Parent:GetAttribute("Boxed")==true
+-- Do not query Instance attributes here. Some executors reject attribute access
+-- during component construction; boxed sections still use the normal fallback.
+local rowBoxed=ag.ParentBoxed==true
 local d,f=ac(ah.UICorner,"Squircle",{
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
@@ -31765,7 +31767,7 @@ TextColor3="Text",
 TextTransparency=0.4,
 AutomaticSize="Y",
 TextSize=15,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 BackgroundTransparency=1,
 LayoutOrder=-1,
 Visible=al.IsTextbox,
@@ -32154,7 +32156,7 @@ ao.UIElements.Value=ac("TextLabel",{
 Name="Value",
 Size=UDim2.new(0,ao.ValueWidth,0,20),
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Text=GetValueText(ao.Value.Default,GetRatio(ao.Value.Default)),
 TextSize=14,
 TextTransparency=0.25,
@@ -33027,7 +33029,7 @@ Visible=not ay.IconOnly,
 al("TextLabel",{
 Text=ay.Name,
 TextXAlignment="Left",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={
 TextColor3="Text",
 BackgroundColor3="Text",
@@ -33042,7 +33044,7 @@ Size=UDim2.new(1,0,0,0),
 al("TextLabel",{
 Text=ay.Desc or"",
 TextXAlignment="Left",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 ThemeTag={
 TextColor3="Text",
 BackgroundColor3="Text",
@@ -33851,7 +33853,7 @@ TextColor3=Color3.fromHex"#ffffff",
 TextTransparency=0.2,
 TextSize=18,
 AutomaticSize="Y",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextXAlignment="Left",
 BackgroundTransparency=1,
 TextTruncate="AtEnd",
@@ -34134,7 +34136,7 @@ local f,g,h=az.Hue,az.Sat,az.Vib
 az.UIElements.Title=af("TextLabel",{
 Text=az.Title,
 TextSize=20,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextXAlignment="Left",
 Size=UDim2.new(0,0,0,0),
 AutomaticSize="Y",
@@ -34400,7 +34402,7 @@ af("TextLabel",{
 BackgroundTransparency=1,
 TextTransparency=0.4,
 TextSize=17,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 AutomaticSize="XY",
 ThemeTag={
 TextColor3="Placeholder",
@@ -35046,7 +35048,7 @@ TextTransparency=av=="Title"and an.TextTransparency or an.DescTextTransparency,
 ThemeTag={
 TextColor3="Text",
 },
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 
 
 Text=au,
@@ -35189,7 +35191,6 @@ an.Close(true)
 end
 end)
 
-au.Outline.Content:SetAttribute("Boxed",an.Box==true)
 local av=am.ElementsModule
 
 av.Load(an,au.Outline.Content,av.Elements,am.Window,am.WindUI,function()
@@ -35950,6 +35951,7 @@ at.ParentTable=aa
 at.Index=#aa.Elements+1
 at.GlobalIndex=#ak.AllElements+1
 at.Parent=af
+at.ParentBoxed=aa.Box==true
 at.Window=ak
 at.WindUI=al
 at.UIScale=ao
@@ -36280,7 +36282,7 @@ TextColor3="TabTitle",
 TextTransparency=not ar.Locked and 0.4 or 0.7,
 TextSize=15,
 Size=UDim2.new(1,0,0,0),
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextWrapped=true,
 RichText=true,
 AutomaticSize="Y",
@@ -36449,7 +36451,7 @@ TextColor3="Text",
 TextSize=20,
 TextTransparency=0.1,
 Size=UDim2.new(0,0,1,0),
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 
 RichText=true,
 LayoutOrder=2,
@@ -36688,7 +36690,7 @@ TextColor3="Text",
 TextSize=18,
 TextTransparency=0.5,
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 })or nil,
 ar.CustomEmptyPage.Desc and al("TextLabel",{
 AutomaticSize="XY",
@@ -36699,7 +36701,7 @@ TextColor3="Text",
 TextSize=15,
 TextTransparency=0.65,
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 })or nil,
 })
 
@@ -36879,7 +36881,7 @@ or(-ar.IconSize-10),
 ThemeTag={
 TextColor3="Text",
 },
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextSize=14,
 BackgroundTransparency=1,
 TextTransparency=.7,
@@ -37026,7 +37028,7 @@ ClipsDescendants=true,
 ClearTextOnFocus=false,
 BackgroundTransparency=1,
 TextXAlignment="Left",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextSize=18,
 })
 
@@ -37258,7 +37260,7 @@ TextColor3="Text",
 TextSize=17,
 BackgroundTransparency=1,
 TextXAlignment="Left",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Size=UDim2.new(1,0,0,0),
 TextTruncate="AtEnd",
 AutomaticSize="Y",
@@ -37274,7 +37276,7 @@ TextSize=15,
 TextTransparency=0.3,
 BackgroundTransparency=1,
 TextXAlignment="Left",
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Size=UDim2.new(1,0,0,0),
 TextTruncate="AtEnd",
 AutomaticSize="Y",
@@ -37511,7 +37513,7 @@ TextColor3="Text",
 },
 TextTransparency=0.2,
 BackgroundTransparency=1,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 Parent=at,
 Name="NotFound",
 })
@@ -37975,7 +37977,7 @@ TextSize=17,
 ThemeTag={
 TextColor3="Text",
 },
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 AutomaticSize="Y",
 BackgroundTransparency=1,
 Size=UDim2.new(1,-27,0,0),
@@ -37990,7 +37992,7 @@ TextTransparency=0.6,
 ThemeTag={
 TextColor3="Text",
 },
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 AutomaticSize="Y",
 BackgroundTransparency=1,
 Size=UDim2.new(1,-27,0,0),
@@ -38240,7 +38242,7 @@ Name="Frame",
 function createAuthor(v)
 return ao("TextLabel",{
 Text=v,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 BackgroundTransparency=1,
 TextTransparency=0.35,
 AutomaticSize="XY",
@@ -38264,7 +38266,7 @@ end
 
 local z=ao("TextLabel",{
 Text=aw.Title,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 BackgroundTransparency=1,
 AutomaticSize="XY",
 Name="Title",
@@ -39798,7 +39800,7 @@ Parent=O.UIElements.Main,
 O.UIElements.Title=ao("TextLabel",{
 Text=N.Title,
 TextSize=20,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextXAlignment="Left",
 TextWrapped=true,
 RichText=true,
@@ -39817,7 +39819,7 @@ TextSize=18,
 TextTransparency=0.4,
 TextWrapped=true,
 RichText=true,
-FontFace=Font.new("rbxasset://fonts/families/Arimo.json",Enum.FontWeight.Bold,Enum.FontStyle.Normal),
+Font=Enum.Font.Arimo,
 TextXAlignment="Left",
 Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
