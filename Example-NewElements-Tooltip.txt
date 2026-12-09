@@ -290,7 +290,6 @@ local EmptyTab = AddTab(SystemSection, "Empty", "inbox", nil, {
 	CustomEmptyPage = { Icon = "inbox", IconSize = 48, Title = "Chưa có nội dung", Desc = "Tab trống tuỳ chỉnh" },
 })
 
-LinksSection:Label({ Title = "Liên kết", Icon = "link" })
 for _, def in ipairs({
 	{ "Primary", "star", "Primary" },
 	{ "Secondary", "heart", "Secondary" },
@@ -338,9 +337,6 @@ ButtonTab:Paragraph({
 	Locked = false,
 })
 
-ButtonTab:Label({ Title = "Label mặc định", Icon = "tag" })
-ButtonTab:Label({ Title = "Label Placeholder", Icon = "tag", Placeholder = true })
-ButtonTab:Label({ Title = "Label cao + bo góc lớn", Icon = "tag", Height = 54, Radius = 20, Padding = 4 })
 
 ButtonTab:Divider()
 
@@ -944,7 +940,6 @@ local styledSection = LayoutTab:Section({
 	IconSize = 24,
 	Hover = false,
 })
-styledSection:Label({ Title = "Label trong Section", Icon = "tag" })
 
 for _, def in ipairs({
 	{ "Section:Open()", "Open" },

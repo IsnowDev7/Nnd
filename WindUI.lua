@@ -35952,7 +35952,6 @@ return al end function a.af()
 return{
 Elements={
 Paragraph=a.load'J',
-Label=a.load'J',
 Button=a.load'K',
 Toggle=a.load'N',
 Slider=a.load'O',
