@@ -25476,13 +25476,23 @@ end
 function p.New(r,u,v)
 local x=Instance.new(r)
 
+local function setProperty(object,name,value)
+if name=="Parent" and value then
+local ref=cloneref or clonereference
+value=ref and ref(value) or value
+end
+pcall(function()
+object[name]=value
+end)
+end
+
 for z,A in next,p.DefaultProperties[r]or{}do
-x[z]=A
+setProperty(x,z,A)
 end
 
 for z,A in next,u or{}do
 if z~="ThemeTag"then
-x[z]=A
+setProperty(x,z,A)
 end
 if p.Localization and p.Localization.Enabled and z=="Text"then
 local B=string.match(A,"^"..p.Localization.Prefix.."(.+)")
@@ -25496,7 +25506,7 @@ end
 end
 
 for z,A in next,v or{}do
-A.Parent=x
+setProperty(A,"Parent",x)
 end
 
 if u and u.ThemeTag then
