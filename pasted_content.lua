@@ -37,6 +37,15 @@ Window.Topbar:Button({
 
 local Settings = Window:AddSettingsTab()
 
+Window.Topbar:Button({
+    Name = "Theme",
+    Icon = "palette",
+    LayoutOrder = 2,
+    Callback = function()
+        Window:SelectTab(2)
+    end,
+})
+
 local Features = Main:Section({
     Title = "Features",
     Box = true,
