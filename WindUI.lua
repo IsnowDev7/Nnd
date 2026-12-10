@@ -25085,7 +25085,7 @@ end
 function p.SetTheme(r)
 local u=p.Theme
 p.Theme=r
-p.UpdateTheme(nil,false,true,0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+p.UpdateTheme(nil,false,true,0.6,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
 
 for v,x in next,p.ThemeChangeCallbacks do
 p.SafeCallback(x,r,u)
@@ -38828,6 +38828,27 @@ SetSize()
 end
 end)
 
+aw:CreateTopbarButton("Theme","palette",function()
+local names={}
+for name in next,av.WindUI.Themes do
+table.insert(names,name)
+end
+table.sort(names)
+if#names==0 then
+return
+end
+local current=av.WindUI.Theme and av.WindUI.Theme.Name
+local index=table.find(names,current)or 0
+local nextName=names[index%#names+1]
+av.WindUI:SetTheme(nextName)
+av.WindUI:Notify({
+Title="Theme: "..nextName,
+Content="Theme changed",
+Icon="palette",
+Duration=3,
+})
+end,996,true,Color3.fromHex"#A9873F")
+
 aw:CreateTopbarButton("Minimize","minus",function()
 if aw.Close then
 aw:Close()
@@ -40744,18 +40765,6 @@ until b
 end
 
 local h=aB(aA)
-
-h.Topbar:Button({
-Name="Theme",
-Icon="palette",
-LayoutOrder=2,
-Callback=function()
-local settings=h.SettingsTab or h:AddSettingsTab()
-if settings and settings.Index then
-h:SelectTab(settings.Index)
-end
-end,
-})
 
 aa.Transparent=aA.Transparent
 aa.Window=h
