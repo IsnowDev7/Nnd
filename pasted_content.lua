@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/c252612a2ce2bac5fe730d22eb704cc2c3baa6c2/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/da157522c188e72a918ba4f12dbfe9995e83713b/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -8,12 +8,7 @@ local Window = WindUI:CreateWindow({
     Author = "by you",
     Folder = "MyHub",
     Size = UDim2.fromOffset(580, 460),
-    Topbar = {
-        Height = 44,
-        ButtonsType = "Mac",
-    },
-    IconOnly = true,
-    NewElements = true,
+    IconOnly = true, -- every tab shows only its icon, sidebar is 50px wide
 })
 
 Window:EditOpenButton({
@@ -30,11 +25,12 @@ Window:OnClose(function()
     print("Window closed")
 end)
 
-local Main = Window:Tab({
-    Title = "Main",
-    Icon = "key",
-})
+local Main = Window:Tab({ Title = "Main", Icon = "key" })
+local Settings = Window:Tab({ Title = "Settings", Icon = "settings" })
 
+---------------------------------------------------------------
+-- Boxed section: glass box and glass border around the group
+---------------------------------------------------------------
 local Features = Main:Section({
     Title = "Features",
     Box = true,
@@ -42,20 +38,15 @@ local Features = Main:Section({
 })
 
 Features:Paragraph({
-    Title = "Glass section",
-    Desc = "The box around this whole section is glass, with a light border.",
+    Title = "Sidebar",
+    Desc = "Tap the arrow on the sidebar edge to slide it away. Tap again to bring it back.",
 })
 
 Features:Slider({
     Title = "Speed",
     Desc = "Walk speed",
-    Flag = "Speed",
     Step = 1,
-    Value = {
-        Min = 16,
-        Max = 100,
-        Default = 50,
-    },
+    Value = { Min = 16, Max = 100, Default = 50 },
     Callback = function(value)
         print("Speed:", value)
     end,
@@ -63,13 +54,9 @@ Features:Slider({
 
 Features:Slider({
     Title = "Volume",
-    Flag = "Volume",
+    Desc = "Output volume",
     Step = 1,
-    Value = {
-        Min = 0,
-        Max = 10,
-        Default = 5,
-    },
+    Value = { Min = 0, Max = 10, Default = 5 },
     Callback = function(value)
         print("Volume:", value)
     end,
@@ -78,7 +65,6 @@ Features:Slider({
 Features:Toggle({
     Title = "Auto Farm",
     Desc = "Turns the farm on or off",
-    Flag = "AutoFarm",
     Value = false,
     Callback = function(state)
         print("Auto farm:", state)
@@ -88,49 +74,28 @@ Features:Toggle({
 Features:Dropdown({
     Title = "Pet",
     Desc = "Pick your pet",
-    Flag = "SelectedPet",
     Values = {
-        {
-            Title = "Dog",
-            Desc = "Loyal friend",
-            Icon = "dog",
-        },
-        {
-            Title = "Cat",
-            Desc = "Quiet one",
-            Icon = "cat",
-        },
+        { Title = "Dog", Desc = "Loyal friend", Icon = "dog" },
+        { Title = "Cat", Desc = "Quiet one", Icon = "cat" },
     },
-    Value = {
-        Title = "Dog",
-        Desc = "Loyal friend",
-        Icon = "dog",
-    },
+    Value = { Title = "Dog", Desc = "Loyal friend", Icon = "dog" },
     Callback = function(value)
         print("Pet:", type(value) == "table" and value.Title or value)
     end,
 })
 
-local Actions = Main:Section({
-    Title = "Actions",
-    Box = true,
-    BoxBorder = true,
+Settings:Section({ Title = "General" }):Paragraph({
+    Title = "About",
+    Desc = "Settings section with the same glass style.",
 })
 
-Actions:Button({
+Settings:Section({ Title = "Actions" }):Button({
     Title = "Say hello",
     Desc = "Shows a notification",
     Icon = "bell",
     Callback = function()
-        WindUI:Notify({
-            Title = "Hello",
-            Content = "It works!",
-            Icon = "check",
-            Duration = 3,
-        })
+        WindUI:Notify({ Title = "Hello", Content = "It works!", Icon = "check", Duration = 3 })
     end,
 })
-
-Window:AddSettingsTab()
 
 Window:SelectTab(1)
