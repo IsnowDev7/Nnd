@@ -39118,6 +39118,23 @@ aw:Close()
 end
 end
 
+function aw.ToggleSidebar(F)
+aw.SidebarCollapsed=not aw.SidebarCollapsed
+local width=aw.SidebarCollapsed and 0 or aw.SideBarWidth
+local contentHeight=aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
+if aw.UIElements.SideBarContainer then
+ap(aw.UIElements.SideBarContainer,0.25,{
+Size=UDim2.new(0,width,1,contentHeight),
+},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+end
+if aw.UIElements.MainBar then
+ap(aw.UIElements.MainBar,0.25,{
+Size=UDim2.new(1,-width,1,-aw.Topbar.Height),
+},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+end
+return aw.SidebarCollapsed
+end
+
 function aw.ToggleTransparency(F,G)
 
 aw.Transparent=G
