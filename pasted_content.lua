@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/da157522c188e72a918ba4f12dbfe9995e83713b/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/8acccc0096f1cd1f82b71b218db9a757b7cd085f/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -8,7 +8,7 @@ local Window = WindUI:CreateWindow({
     Author = "by you",
     Folder = "MyHub",
     Size = UDim2.fromOffset(580, 460),
-    IconOnly = true, -- every tab shows only its icon, sidebar is 50px wide
+    IconOnly = true, -- sidebar shows only icons and is 50px wide
 })
 
 Window:EditOpenButton({
@@ -28,9 +28,6 @@ end)
 local Main = Window:Tab({ Title = "Main", Icon = "key" })
 local Settings = Window:Tab({ Title = "Settings", Icon = "settings" })
 
----------------------------------------------------------------
--- Boxed section: glass box and glass border around the group
----------------------------------------------------------------
 local Features = Main:Section({
     Title = "Features",
     Box = true,
@@ -49,16 +46,6 @@ Features:Slider({
     Value = { Min = 16, Max = 100, Default = 50 },
     Callback = function(value)
         print("Speed:", value)
-    end,
-})
-
-Features:Slider({
-    Title = "Volume",
-    Desc = "Output volume",
-    Step = 1,
-    Value = { Min = 0, Max = 10, Default = 5 },
-    Callback = function(value)
-        print("Volume:", value)
     end,
 })
 
@@ -84,17 +71,17 @@ Features:Dropdown({
     end,
 })
 
-Settings:Section({ Title = "General" }):Paragraph({
-    Title = "About",
-    Desc = "Settings section with the same glass style.",
-})
-
-Settings:Section({ Title = "Actions" }):Button({
+Settings:Section({ Title = "General" }):Button({
     Title = "Say hello",
     Desc = "Shows a notification",
     Icon = "bell",
     Callback = function()
-        WindUI:Notify({ Title = "Hello", Content = "It works!", Icon = "check", Duration = 3 })
+        WindUI:Notify({
+            Title = "Hello",
+            Content = "It works!",
+            Icon = "check",
+            Duration = 3,
+        })
     end,
 })
 
