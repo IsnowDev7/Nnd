@@ -26,6 +26,8 @@ Window:OnClose(function()
 end)
 
 local Main = Window:Tab({ Title = "Main", Icon = "key" })
+local Settings = Window:AddSettingsTab()
+
 Window.Topbar:Button({
     Name = "Sidebar",
     Icon = "panel-left-close",
@@ -43,7 +45,7 @@ local Features = Main:Section({
 
 Features:Paragraph({
     Title = "Sidebar",
-    Desc = "Tap the arrow on the sidebar edge to slide it away. Tap again to bring it back.",
+    Desc = "Tap the sidebar button to collapse or expand the sidebar.",
 })
 
 Features:Slider({
@@ -75,6 +77,20 @@ Features:Dropdown({
     Value = { Title = "Dog", Desc = "Loyal friend", Icon = "dog" },
     Callback = function(value)
         print("Pet:", type(value) == "table" and value.Title or value)
+    end,
+})
+
+Settings:Section({ Title = "General" }):Button({
+    Title = "Say hello",
+    Desc = "Shows a notification",
+    Icon = "bell",
+    Callback = function()
+        WindUI:Notify({
+            Title = "Hello",
+            Content = "It works!",
+            Icon = "check",
+            Duration = 3,
+        })
     end,
 })
 
