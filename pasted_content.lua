@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/d05d8bb4b338850985fe1c73f402b6f174132c0b/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/3b81cbc84d196665acbae263881512c5bd816264/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -26,7 +26,16 @@ Window:OnClose(function()
 end)
 
 local Main = Window:Tab({ Title = "Main", Icon = "key" })
-local Settings = Window:Tab({ Title = "Settings", Icon = "settings" })
+Window.Topbar:Button({
+    Name = "Sidebar",
+    Icon = "panel-left-close",
+    LayoutOrder = 1,
+    Callback = function()
+        Window:ToggleSidebar()
+    end,
+})
+
+local Settings = Window:AddSettingsTab()
 
 local Features = Main:Section({
     Title = "Features",
