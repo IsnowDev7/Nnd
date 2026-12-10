@@ -40745,6 +40745,18 @@ end
 
 local h=aB(aA)
 
+h.Topbar:Button({
+Name="Theme",
+Icon="palette",
+LayoutOrder=2,
+Callback=function()
+local settings=h.SettingsTab or h:AddSettingsTab()
+if settings and settings.Index then
+h:SelectTab(settings.Index)
+end
+end,
+})
+
 aa.Transparent=aA.Transparent
 aa.Window=h
 
