@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/3b81cbc84d196665acbae263881512c5bd816264/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/b688f610b2f2d7c2bac33519f61bf7746bc77218/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -32,17 +32,6 @@ Window.Topbar:Button({
     LayoutOrder = 1,
     Callback = function()
         Window:ToggleSidebar()
-    end,
-})
-
-local Settings = Window:AddSettingsTab()
-
-Window.Topbar:Button({
-    Name = "Theme",
-    Icon = "palette",
-    LayoutOrder = 2,
-    Callback = function()
-        Window:SelectTab(2)
     end,
 })
 
@@ -86,20 +75,6 @@ Features:Dropdown({
     Value = { Title = "Dog", Desc = "Loyal friend", Icon = "dog" },
     Callback = function(value)
         print("Pet:", type(value) == "table" and value.Title or value)
-    end,
-})
-
-Settings:Section({ Title = "General" }):Button({
-    Title = "Say hello",
-    Desc = "Shows a notification",
-    Icon = "bell",
-    Callback = function()
-        WindUI:Notify({
-            Title = "Hello",
-            Content = "It works!",
-            Icon = "check",
-            Duration = 3,
-        })
     end,
 })
 
