@@ -5759,11 +5759,19 @@ return {
 	-- Window Config
 	Title = "Ophyn",
 	Description = "Key System",
-	Logo = "rbxassetid://111673746737789", -- rbxassetid
-	Theme = "Plant-Dark",
-	Folder = "Ophyn-KSY",
+		Logo = "rbxassetid://111673746737789", -- rbxassetid
+		Theme = "Plant-Dark",
+		Folder = "Ophyn-KSY",
 
-	-- Buttons Config
+		-- Recovery Config
+		-- AutoExecute is the URL of the loader to queue after a teleport/rejoin.
+		-- AutoRejoin retries the current place when Roblox reports a failed teleport
+		-- or the local player is removed. AutoReconnect is a compatibility alias.
+		AutoExecute = "",
+		AutoRejoin = false,
+		AutoReconnect = false,
+
+		-- Buttons Config
 	getkey = true,
 
 	-- Intro Config

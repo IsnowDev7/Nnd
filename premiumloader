@@ -1,46 +1,17 @@
 -- Premium Authentication - Ophyn/Junkie key system
-local PREMIUM_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/main/premiumloader"
-local APL_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/main/APLPremium"
+-- Uses the modified Ophyn source published in this repository.
 
-local function queuePremiumLoader()
-    local queue = queue_on_teleport
-        or (syn and syn.queue_on_teleport)
-        or (fluxus and fluxus.queue_on_teleport)
-
-    if type(queue) == "function" then
-        pcall(queue, 'loadstring(game:HttpGet("' .. PREMIUM_URL .. '"))()')
-    end
-end
-
-queuePremiumLoader()
-
-local Players = game:GetService("Players")
-local TeleportService = game:GetService("TeleportService")
-local LocalPlayer = Players.LocalPlayer
-local reconnecting = false
-
-if TeleportService and TeleportService.TeleportInitFailed then
-    TeleportService.TeleportInitFailed:Connect(function(player)
-        if player ~= LocalPlayer or reconnecting then
-            return
-        end
-
-        reconnecting = true
-        task.delay(2, function()
-            reconnecting = false
-            pcall(function()
-                TeleportService:Teleport(game.PlaceId, LocalPlayer)
-            end)
-        end)
-    end)
-end
+local PREMIUM_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/premiumloader"
+local OPHYN_SOURCE_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/Ophyn-interface-AutoRecovery.lua"
+local APL_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/APLPremium"
 
 local Junkie = loadstring(game:HttpGet("https://jnkie.com/sdk/library.lua"))()
 Junkie.service = "Isnow Hub Key System V2-copy"
 Junkie.identifier = "1013791"
 Junkie.provider = "Isnow Key Workink"
 
-local Ophyn = loadstring(game:HttpGet("https://ophyn.space/interface"))()
+-- This is the modified Ophyn source, not the upstream interface URL.
+local Ophyn = loadstring(game:HttpGet(OPHYN_SOURCE_URL))()
 
 Ophyn.new({
     Title = "Premium Authentication",
@@ -49,8 +20,10 @@ Ophyn.new({
     Theme = "Dark",
     Folder = "IsnowDev-Premium",
 
-    AutoRejoin = true,
+    -- Recovery is implemented inside the modified Ophyn source.
     AutoExecute = PREMIUM_URL,
+    AutoRejoin = true,
+    AutoReconnect = true,
 
     getkey = false,
     Intro = "true",
