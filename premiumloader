@@ -25,7 +25,7 @@ Ophyn.new({
     AutoRejoin = true,
     AutoReconnect = true,
 
-    getkey = false,
+    getkey = true,
     Intro = "true",
     startintro_size = 80,
     squareintro_time = 1.2,
