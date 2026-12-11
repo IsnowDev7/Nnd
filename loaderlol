@@ -1,0 +1,81 @@
+-- Premium Authentication - Ophyn/Junkie key system
+-- Uses the modified Ophyn source published in this repository.
+
+local PREMIUM_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/premiumloader"
+local OPHYN_SOURCE_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/Ophyn-interface-AutoRecovery.lua"
+local APL_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/refs/heads/main/APLPremium"
+
+local Junkie = loadstring(game:HttpGet("https://jnkie.com/sdk/library.lua"))()
+Junkie.service = "Isnow Hub Key System V2-copy"
+Junkie.identifier = "1013791"
+Junkie.provider = "Isnow Key Workink"
+
+-- This is the modified Ophyn source, not the upstream interface URL.
+local Ophyn = loadstring(game:HttpGet(OPHYN_SOURCE_URL))()
+
+Ophyn.new({
+    Title = "Premium Authentication",
+    Description = "Made By IsnowDev7 " .. utf8.char(0xE000),
+    Logo = "rbxassetid://112882057182762",
+    Theme = "Dark",
+    Folder = "IsnowDev-Premium",
+
+    -- Recovery is implemented inside the modified Ophyn source.
+    AutoExecute = PREMIUM_URL,
+    AutoRejoin = true,
+    AutoReconnect = true,
+
+    getkey = true,
+    Intro = "true",
+    startintro_size = 80,
+    squareintro_time = 1.2,
+
+    Changelogocolor = true,
+    Changeiconscolor = true,
+    NotifStyle = "1",
+
+    discord_link = "discord.gg/k5BgtAfKmM",
+    Discord = "true",
+    Website = "false",
+
+    SupportedGames = {
+        [124216119978534] = true,
+        [113290951185459] = true,
+        [2753915549] = true,
+        [920587237] = true,
+        [8737899170] = true,
+        [127888232241302] = true,
+    },
+
+    KeySystem = {
+        SaveKey = true,
+        API = {
+            {
+                Type = "jnkie",
+                Service = "Isnow Hub Key System V2-copy",
+                Identifier = "1013791",
+                Provider = "Isnow Key Workink",
+            },
+        },
+    },
+
+    Callback = function(key)
+        local PlaceId = game.PlaceId
+
+        if PlaceId == 124216119978534 then
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/IsnowDev/main/obfuscated_script-1790344771000.lua.txt"))()
+        elseif PlaceId == 113290951185459 then
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/IsnowDev/main/obfuscated_script-1789999183061.lua.txt"))()
+        elseif PlaceId == 2753915549 then
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/IsnowDev/main/obfuscated_script-1789043290739.lua.txt"))()
+        elseif PlaceId == 920587237 then
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/Nnd/main/nothing.lua"))()
+        elseif PlaceId == 8737899170 then
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/Nnd/main/random.lua"))()
+        elseif PlaceId == 127888232241302 then
+            loadstring(game:HttpGet(APL_URL))()
+        else
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/IsnowDev7/Nnd/main/separate.lua"))()
+        end
+    end,
+})
