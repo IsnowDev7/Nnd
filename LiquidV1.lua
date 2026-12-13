@@ -29,6 +29,13 @@ if type(env.LiquidGlass) == "table" and type(env.LiquidGlass.Destroy) == "functi
 end
 
 local LocalPlayer = Players.LocalPlayer
+
+-- Executor compatibility: use the native getthread when available, otherwise
+-- return the current coroutine so callers can safely identify the UI thread.
+local nativeGetThread = type(getthread) == "function" and getthread or function()
+	return coroutine.running()
+end
+
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 
@@ -43,6 +50,13 @@ local Library = {
 	Settings = { Sounds = true, Volume = 1, Blur = true, Theme = "Dark", Scale = 1 },
 }
 env.LiquidGlass = Library
+
+-- Public thread helpers. These are safe on executors without getthread.
+function Library:GetThread()
+	local ok, thread = pcall(nativeGetThread)
+	return ok and thread or coroutine.running()
+end
+Library.getthread = Library.GetThread
 
 local Util, Assets, Theme, Sound, Motion, Blur, Glass, Overlay = {}, {}, {}, {}, {}, {}, {}, {}
 local connections, cleanupTasks = {}, {}
@@ -6250,8 +6264,78 @@ function Section:AddGraph(a, b)
 	return el
 end
 
+-- Profile-style paragraph with a headshot, username, and CCU readout.
+-- CCU defaults to the current server player count. Pass CCUSource = function()
+-- return number end for a custom/global counter, or CCU for a fixed value.
+function Section:AddUserPanel(a, b)
+	local o = type(a) == "table" and a or { Title = a, CCU = b }
+	local userId = tonumber(opt(o, LocalPlayer.UserId, "UserId", "UserID", "Id")) or LocalPlayer.UserId
+	local username = tostring(opt(o, LocalPlayer.Name, "Username", "UserName", "Name"))
+	local displayName = tostring(opt(o, username, "DisplayName"))
+	local ccu = opt(o, nil, "CCU", "CCUCount", "Players")
+	local ccuSource = opt(o, nil, "CCUSource", "CCUSourceFunction", "Source")
+	local liveServerCCU = opt(o, ccu == nil, "LiveCCU", "AutoCCU") ~= false
+
+	local el = self:_element({ Title = "", Description = "", Flag = o.Flag, Callback = o.Callback, Tooltip = o.Tooltip }, "UserPanel", { Icon = false, PadY = 8, MinHeight = 0, Inset = 8 })
+	local row = el.Row
+	row.Title.Visible = false
+	row.Desc.Visible = false
+	row.Separator.Position = UDim2.new(0, 0, 1, 0)
+	row.Separator.Size = UDim2.new(1, 0, 0, 1)
+
+	local card = new("Frame", { Name = "UserPanel", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 76), LayoutOrder = 1, ZIndex = 7, Parent = row.Body }, { Util.corner(16), Util.pad(10, 10, 10, 10) })
+	Theme.bind(card, { BackgroundColor3 = "Field", BackgroundTransparency = "FieldT" })
+	local avatar = new("ImageLabel", { Name = "Headshot", BackgroundTransparency = 1, Size = UDim2.fromOffset(56, 56), ZIndex = 8, Parent = card }, { Util.corner(14) })
+	Assets.apply(avatar, Library:Avatar(userId, "AvatarHeadShot"))
+
+	local text = new("Frame", { Name = "UserInfo", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 2), Size = UDim2.new(1, -78, 1, -4), ZIndex = 8, Parent = card }, { Util.list(nil, 2) })
+	local nameText = Glass.text({ Parent = text, Text = displayName, TextSize = S.Body, Weight = Enum.FontWeight.SemiBold, Wrap = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 23), LayoutOrder = 1, ZIndex = 9 })
+	local handleText = Glass.text({ Parent = text, Text = "@" .. username, Level = 2, TextSize = S.Subhead, Wrap = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = 9 })
+	local ccuText = Glass.text({ Parent = text, Text = "CCU  •  —", Level = 2, TextSize = S.Subhead, Wrap = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = 9 })
+
+	local function setCCU(value)
+		ccuText.Text = "CCU  •  " .. (value == nil and "—" or tostring(value))
+	end
+	function el:SetCCU(value)
+		ccu = value
+		setCCU(value)
+	end
+	function el:SetUser(id, name, shown)
+		userId = tonumber(id) or LocalPlayer.UserId
+		username = tostring(name or username)
+		displayName = tostring(shown or username)
+		Assets.apply(avatar, Library:Avatar(userId, "AvatarHeadShot"))
+		nameText.Text = displayName
+		handleText.Text = "@" .. username
+	end
+
+	if type(ccuSource) == "function" then
+		task.spawn(function()
+			while not Library.Unloaded and card.Parent do
+				local ok, value = pcall(ccuSource)
+				if ok then setCCU(value) end
+				task.wait(math.max(0.25, tonumber(o.CCUInterval or o.Interval) or 2))
+			end
+		end)
+	elseif ccu ~= nil then
+		setCCU(ccu)
+	elseif liveServerCCU then
+		local function refreshServerCCU()
+			setCCU(#Players:GetPlayers())
+		end
+		refreshServerCCU()
+		Util.track(Players.PlayerAdded:Connect(refreshServerCCU))
+		Util.track(Players.PlayerRemoving:Connect(refreshServerCCU))
+	end
+
+	return el
+end
+
 function Section:AddParagraph(a, b)
 	local o = type(a) == "table" and a or { Title = a, Content = b }
+	if o.UserPanel == true or o.Type == "UserPanel" then
+		return self:AddUserPanel(o)
+	end
 	o.Description = o.Description or o.Content or o.Desc
 	local el = self:_element(o, "Paragraph", { PadY = S.RowPadY + 2 })
 	el.Row.Title.FontFace = Font.new(el.Row.Title.FontFace.Family, Enum.FontWeight.SemiBold)
@@ -6580,7 +6664,7 @@ end
 local ALIASES = {
 	CreateButton = "AddButton", CreateToggle = "AddToggle", CreateSlider = "AddSlider", CreateGraph = "AddGraph",
 	CreateDropdown = "AddDropdown", CreateInput = "AddInput", CreateKeybind = "AddKeybind",
-	CreateColorPicker = "AddColorPicker", CreateLabel = "AddLabel", CreateParagraph = "AddParagraph",
+	CreateColorPicker = "AddColorPicker", CreateLabel = "AddLabel", CreateParagraph = "AddParagraph", CreateUserPanel = "AddUserPanel",
 	CreateDivider = "AddDivider", CreateImage = "AddImage", AddCheckbox = "AddToggle", AddSwitch = "AddToggle",
 	AddList = "AddDropdown", AddSelect = "AddDropdown", AddTextLabel = "AddLabel", AddText = "AddLabel",
 	AddSeparator = "AddDivider", AddPicture = "AddImage", AddProgressbar = "AddProgress",
