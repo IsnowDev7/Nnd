@@ -6311,10 +6311,10 @@ function Section:AddPlayerCountPanel(a, b)
 	row.Desc.Visible = false
 	row.Separator.Position = UDim2.new(0, 0, 1, 0)
 	row.Separator.Size = UDim2.new(1, 0, 0, 1)
-	local card = new("Frame", { Name = "PlayerCountScript", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 82), LayoutOrder = 1, ZIndex = 7, Parent = row.Body }, { Util.corner(16), Util.pad(12, 16, 12, 16) })
+	local card = new("Frame", { Name = "PlayerCountScript", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 156), LayoutOrder = 1, ZIndex = 7, Parent = row.Body }, { Util.corner(30), Util.pad(20, 28, 20, 28) })
 	Theme.bind(card, { BackgroundColor3 = "Field", BackgroundTransparency = "FieldT" })
-	Glass.text({ Parent = card, Text = "CCU", TextSize = 28, Weight = Enum.FontWeight.Bold, Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 8 })
-	local number = Glass.text({ Parent = card, Text = "—", TextSize = 34, Weight = Enum.FontWeight.Bold, Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 1, 0), XAlign = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, ZIndex = 8 })
+	Glass.text({ Parent = card, Text = "CCU", TextSize = 58, Weight = Enum.FontWeight.Bold, Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 8 })
+	local number = Glass.text({ Parent = card, Text = "—", TextSize = 64, Weight = Enum.FontWeight.Bold, Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 1, 0), XAlign = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, ZIndex = 8 })
 	local function setCCU(value) number.Text = value == nil and "—" or tostring(value) end
 	local function findCCU(value, depth)
 		if depth > 6 or type(value) ~= "table" then return type(value) == "number" and value or nil end
