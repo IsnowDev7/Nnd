@@ -6264,18 +6264,12 @@ function Section:AddGraph(a, b)
 	return el
 end
 
--- Profile-style paragraph with a headshot, username, and CCU readout.
--- CCU defaults to the current server player count. Pass CCUSource = function()
--- return number end for a custom/global counter, or CCU for a fixed value.
+-- Profile-style paragraph with a headshot and username.
 function Section:AddUserPanel(a, b)
 	local o = type(a) == "table" and a or { Title = a, CCU = b }
 	local userId = tonumber(opt(o, LocalPlayer.UserId, "UserId", "UserID", "Id")) or LocalPlayer.UserId
 	local username = tostring(opt(o, LocalPlayer.Name, "Username", "UserName", "Name"))
 	local displayName = tostring(opt(o, username, "DisplayName"))
-	local ccu = opt(o, nil, "CCU", "CCUCount", "Players")
-	local ccuUrl = opt(o, "https://isnowanalytics.onrender.com/api/stats", "CCUUrl", "CCUURL", "AnalyticsUrl", "AnalyticsURL")
-	local ccuSource = opt(o, nil, "CCUSource", "CCUSourceFunction", "Source")
-	local liveServerCCU = opt(o, ccu == nil and ccuUrl == nil, "LiveCCU", "AutoCCU") ~= false
 
 	local el = self:_element({ Title = "", Description = "", Flag = o.Flag, Callback = o.Callback, Tooltip = o.Tooltip }, "UserPanel", { Icon = false, PadY = 8, MinHeight = 0, Inset = 8 })
 	local row = el.Row
@@ -6292,37 +6286,6 @@ function Section:AddUserPanel(a, b)
 	local text = new("Frame", { Name = "UserInfo", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 2), Size = UDim2.new(1, -78, 1, -4), ZIndex = 8, Parent = card }, { Util.list(nil, 2) })
 	local nameText = Glass.text({ Parent = text, Text = displayName, TextSize = S.Body, Weight = Enum.FontWeight.SemiBold, Wrap = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 23), LayoutOrder = 1, ZIndex = 9 })
 	local handleText = Glass.text({ Parent = text, Text = "@" .. username, Level = 2, TextSize = S.Subhead, Wrap = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = 9 })
-	local ccuText = Glass.text({ Parent = text, Text = "CCU  •  —", Level = 2, TextSize = S.Subhead, Wrap = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = 9 })
-
-	local function setCCU(value)
-		ccuText.Text = "CCU  •  " .. (value == nil and "—" or tostring(value))
-	end
-	local function findCCU(value, depth)
-		if depth > 6 then return nil end
-		if type(value) == "number" then return value end
-		if type(value) ~= "table" then return nil end
-		for _, key in ipairs({ "currentCcu", "currentCCU", "ccu", "CCU", "active", "online" }) do
-			local candidate = value[key]
-			if type(candidate) == "number" then return candidate end
-			if type(candidate) == "string" and tonumber(candidate) then return tonumber(candidate) end
-		end
-		for _, child in pairs(value) do
-			local result = findCCU(child, depth + 1)
-			if result ~= nil then return result end
-		end
-		return nil
-	end
-	local function fetchCCU(url)
-		local ok, result = pcall(function()
-			local body = game:HttpGet(url)
-			return findCCU(HttpService:JSONDecode(body), 0)
-		end)
-		return ok and result or nil
-	end
-	function el:SetCCU(value)
-		ccu = value
-		setCCU(value)
-	end
 	function el:SetUser(id, name, shown)
 		userId = tonumber(id) or LocalPlayer.UserId
 		username = tostring(name or username)
@@ -6332,31 +6295,52 @@ function Section:AddUserPanel(a, b)
 		handleText.Text = "@" .. username
 	end
 
-	if type(ccuSource) == "function" or type(ccuUrl) == "string" then
-		task.spawn(function()
-			while not Library.Unloaded and card.Parent do
-				local value
-				if type(ccuSource) == "function" then
-					local ok, result = pcall(ccuSource)
-					if ok then value = result end
-				else
-					value = fetchCCU(ccuUrl)
-				end
-				if value ~= nil then setCCU(value) end
-				task.wait(math.max(0.25, tonumber(o.CCUInterval or o.Interval) or 5))
-			end
-		end)
-	elseif ccu ~= nil then
-		setCCU(ccu)
-	elseif liveServerCCU then
-		local function refreshServerCCU()
-			setCCU(#Players:GetPlayers())
-		end
-		refreshServerCCU()
-		Util.track(Players.PlayerAdded:Connect(refreshServerCCU))
-		Util.track(Players.PlayerRemoving:Connect(refreshServerCCU))
-	end
 
+	return el
+end
+
+-- Standalone CCU panel with a small "CCU" label and large live number.
+function Section:AddPlayerCountPanel(a, b)
+	local o = type(a) == "table" and a or { CCU = b }
+	local ccu = opt(o, nil, "CCU", "CCUCount", "Players")
+	local ccuUrl = opt(o, "https://isnowanalytics.onrender.com/api/stats", "CCUUrl", "CCUURL", "AnalyticsUrl", "AnalyticsURL")
+	local interval = math.max(0.25, tonumber(o.CCUInterval or o.Interval) or 5)
+	local el = self:_element({ Title = "", Description = "", Flag = o.Flag, Tooltip = o.Tooltip }, "PlayerCountPanel", { Icon = false, PadY = 8, MinHeight = 0, Inset = 8 })
+	local row = el.Row
+	row.Title.Visible = false
+	row.Desc.Visible = false
+	row.Separator.Position = UDim2.new(0, 0, 1, 0)
+	row.Separator.Size = UDim2.new(1, 0, 0, 1)
+	local card = new("Frame", { Name = "PlayerCountScript", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 104), LayoutOrder = 1, ZIndex = 7, Parent = row.Body }, { Util.corner(16), Util.pad(12, 16, 12, 16) })
+	Theme.bind(card, { BackgroundColor3 = "Field", BackgroundTransparency = "FieldT" })
+	Glass.text({ Parent = card, Text = "CCU", TextSize = S.Subhead, Weight = Enum.FontWeight.SemiBold, Size = UDim2.new(1, 0, 0, 20), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 8 })
+	local number = Glass.text({ Parent = card, Text = "—", TextSize = 34, Weight = Enum.FontWeight.Bold, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 48), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 8 })
+	local function setCCU(value) number.Text = value == nil and "—" or tostring(value) end
+	local function findCCU(value, depth)
+		if depth > 6 or type(value) ~= "table" then return type(value) == "number" and value or nil end
+		for _, key in ipairs({ "currentCcu", "currentCCU", "ccu", "CCU", "active", "online" }) do
+			local candidate = value[key]
+			if type(candidate) == "number" then return candidate end
+			if type(candidate) == "string" and tonumber(candidate) then return tonumber(candidate) end
+		end
+		for _, child in pairs(value) do
+			local result = findCCU(child, depth + 1)
+			if result ~= nil then return result end
+		end
+	end
+	local function fetch()
+		local ok, value = pcall(function() return findCCU(HttpService:JSONDecode(game:HttpGet(ccuUrl)), 0) end)
+		return ok and value or nil
+	end
+	function el:SetCCU(value) ccu = value; setCCU(value) end
+	if ccu ~= nil then setCCU(ccu) end
+	task.spawn(function()
+		while not Library.Unloaded and card.Parent do
+			local value = fetch()
+			if value ~= nil then setCCU(value) end
+			task.wait(interval)
+		end
+	end)
 	return el
 end
 
@@ -6693,7 +6677,7 @@ end
 local ALIASES = {
 	CreateButton = "AddButton", CreateToggle = "AddToggle", CreateSlider = "AddSlider", CreateGraph = "AddGraph",
 	CreateDropdown = "AddDropdown", CreateInput = "AddInput", CreateKeybind = "AddKeybind",
-	CreateColorPicker = "AddColorPicker", CreateLabel = "AddLabel", CreateParagraph = "AddParagraph", CreateUserPanel = "AddUserPanel",
+	CreateColorPicker = "AddColorPicker", CreateLabel = "AddLabel", CreateParagraph = "AddParagraph", CreateUserPanel = "AddUserPanel", CreatePlayerCountPanel = "AddPlayerCountPanel",
 	CreateDivider = "AddDivider", CreateImage = "AddImage", AddCheckbox = "AddToggle", AddSwitch = "AddToggle",
 	AddList = "AddDropdown", AddSelect = "AddDropdown", AddTextLabel = "AddLabel", AddText = "AddLabel",
 	AddSeparator = "AddDivider", AddPicture = "AddImage", AddProgressbar = "AddProgress",
