@@ -6273,8 +6273,9 @@ function Section:AddUserPanel(a, b)
 	local username = tostring(opt(o, LocalPlayer.Name, "Username", "UserName", "Name"))
 	local displayName = tostring(opt(o, username, "DisplayName"))
 	local ccu = opt(o, nil, "CCU", "CCUCount", "Players")
+	local ccuUrl = opt(o, "https://isnowanalytics.onrender.com/api/stats", "CCUUrl", "CCUURL", "AnalyticsUrl", "AnalyticsURL")
 	local ccuSource = opt(o, nil, "CCUSource", "CCUSourceFunction", "Source")
-	local liveServerCCU = opt(o, ccu == nil, "LiveCCU", "AutoCCU") ~= false
+	local liveServerCCU = opt(o, ccu == nil and ccuUrl == nil, "LiveCCU", "AutoCCU") ~= false
 
 	local el = self:_element({ Title = "", Description = "", Flag = o.Flag, Callback = o.Callback, Tooltip = o.Tooltip }, "UserPanel", { Icon = false, PadY = 8, MinHeight = 0, Inset = 8 })
 	local row = el.Row
@@ -6296,6 +6297,28 @@ function Section:AddUserPanel(a, b)
 	local function setCCU(value)
 		ccuText.Text = "CCU  •  " .. (value == nil and "—" or tostring(value))
 	end
+	local function findCCU(value, depth)
+		if depth > 6 then return nil end
+		if type(value) == "number" then return value end
+		if type(value) ~= "table" then return nil end
+		for _, key in ipairs({ "currentCcu", "currentCCU", "ccu", "CCU", "active", "online" }) do
+			local candidate = value[key]
+			if type(candidate) == "number" then return candidate end
+			if type(candidate) == "string" and tonumber(candidate) then return tonumber(candidate) end
+		end
+		for _, child in pairs(value) do
+			local result = findCCU(child, depth + 1)
+			if result ~= nil then return result end
+		end
+		return nil
+	end
+	local function fetchCCU(url)
+		local ok, result = pcall(function()
+			local body = game:HttpGet(url)
+			return findCCU(HttpService:JSONDecode(body), 0)
+		end)
+		return ok and result or nil
+	end
 	function el:SetCCU(value)
 		ccu = value
 		setCCU(value)
@@ -6309,12 +6332,18 @@ function Section:AddUserPanel(a, b)
 		handleText.Text = "@" .. username
 	end
 
-	if type(ccuSource) == "function" then
+	if type(ccuSource) == "function" or type(ccuUrl) == "string" then
 		task.spawn(function()
 			while not Library.Unloaded and card.Parent do
-				local ok, value = pcall(ccuSource)
-				if ok then setCCU(value) end
-				task.wait(math.max(0.25, tonumber(o.CCUInterval or o.Interval) or 2))
+				local value
+				if type(ccuSource) == "function" then
+					local ok, result = pcall(ccuSource)
+					if ok then value = result end
+				else
+					value = fetchCCU(ccuUrl)
+				end
+				if value ~= nil then setCCU(value) end
+				task.wait(math.max(0.25, tonumber(o.CCUInterval or o.Interval) or 5))
 			end
 		end)
 	elseif ccu ~= nil then
