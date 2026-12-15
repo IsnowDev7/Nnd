@@ -35069,7 +35069,17 @@ if not au.Parent or not au.Outline or not au.Outline.Parent then
 return
 end
 
-local measured=(au.Outline.UIListLayout.AbsoluteContentSize.Y/(am.UIScale or 1))
+-- Measure the actual visual bounds. Content is positioned 10px below
+-- the header, so UIListLayout.AbsoluteContentSize alone is not enough:
+-- it does not include a manually assigned Position offset.
+local scale=am.UIScale or 1
+local topHeight=au.Outline.Top.AbsoluteSize.Y/scale
+local contentHeight=0
+if au.Outline.Content.Visible then
+contentHeight=(au.Outline.Content.AbsoluteSize.Y/scale)+10
+end
+
+local measured=topHeight+contentHeight
 if measured<0 then
 measured=0
 end
