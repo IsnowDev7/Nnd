@@ -35038,7 +35038,9 @@ Size=UDim2.new(1,0,0,0),
 AutomaticSize="Y",
 Name="Content",
 Visible=false,
-Position=UDim2.new(0,0,0,an.HeaderSize+10),
+-- The outline UIListLayout places Content directly after Top. Do not
+-- manually offset it, or the glass border measures a different stack
+-- from the one rendered on screen.
 },{
 af("UIPadding",{
 PaddingTop=UDim.new(0,an.Box and 0 or 10),
@@ -35069,16 +35071,12 @@ if not au.Parent or not au.Outline or not au.Outline.Parent then
 return
 end
 
--- Measure the actual visual bounds. Content is positioned 10px below
--- the header, so UIListLayout.AbsoluteContentSize alone is not enough:
--- it does not include a manually assigned Position offset.
+-- Measure the same vertical stack that is rendered: header followed by
+-- content. Both are children of the outline UIListLayout, so the single
+-- glass outline encloses paragraphs, toggles, buttons, and other features.
 local scale=am.UIScale or 1
 local topHeight=au.Outline.Top.AbsoluteSize.Y/scale
-local contentHeight=0
-if au.Outline.Content.Visible then
-contentHeight=(au.Outline.Content.AbsoluteSize.Y/scale)+10
-end
-
+local contentHeight=au.Outline.Content.Visible and(au.Outline.Content.AbsoluteSize.Y/scale)or 0
 local measured=topHeight+contentHeight
 if measured<0 then
 measured=0
@@ -35089,7 +35087,6 @@ au.Outline.Size=UDim2.new(1,0,0,measured)
 end
 
 au.Outline.Top:GetPropertyChangedSignal"AbsoluteSize":Connect(function()
-au.Outline.Content.Position=UDim2.new(0,0,0,(au.Outline.Top.AbsoluteSize.Y/am.UIScale)+10)
 SyncSectionFrame()
 
 if an.Opened then
@@ -35165,7 +35162,7 @@ task.delay(0.3,function()
 if an.Opened then
 content.AutomaticSize="Y"
 content.Size=UDim2.new(1,0,0,0)
-au.Outline.AutomaticSize="Y"
+SyncSectionFrame()
 end
 end)
 end
@@ -35189,7 +35186,7 @@ task.delay(0.25,function()
 if not an.Opened then
 content.Visible=false
 content.AutomaticSize="Y"
-au.Outline.AutomaticSize="Y"
+SyncSectionFrame()
 end
 end)
 end
