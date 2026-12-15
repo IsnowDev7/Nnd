@@ -39589,7 +39589,7 @@ if ui.Desc then ui.Desc.Visible=false end
 local card=an.NewRoundFrame(aw.UICorner+2,"SquircleGlass",{
 Parent=stack,
 Name="UserPanel",
-Size=UDim2.new(1,0,0,78),
+Size=UDim2.new(1,0,0,112),
 AutomaticSize="None",
 ImageTransparency=0.18,
 ThemeTag={ImageColor3="ElementBackground"},
@@ -39600,8 +39600,8 @@ Name="Headshot",
 Parent=stack,
 BackgroundTransparency=1,
 Image="rbxthumb://type=AvatarHeadShot&id="..tostring(userId).."&w=150&h=150",
-Size=UDim2.fromOffset(54,54),
-Position=UDim2.fromOffset(12,12),
+Size=UDim2.fromOffset(76,76),
+Position=UDim2.fromOffset(16,18),
 ZIndex=8,
 }, {an.New("UICorner",{CornerRadius=UDim.new(0,14)})}),
 an.New("TextLabel",{
@@ -39614,8 +39614,8 @@ TextYAlignment="Center",
 TextSize=17,
 FontFace=Font.new(an.Font,Enum.FontWeight.SemiBold),
 TextColor3=Color3.new(1,1,1),
-Size=UDim2.new(1,-86,0,25),
-Position=UDim2.fromOffset(78,13),
+Size=UDim2.new(1,-112,0,28),
+Position=UDim2.fromOffset(108,24),
 ZIndex=8,
 }),
 an.New("TextLabel",{
@@ -39629,8 +39629,8 @@ TextSize=14,
 FontFace=Font.new(an.Font,Enum.FontWeight.Medium),
 TextColor3=Color3.new(1,1,1),
 TextTransparency=.35,
-Size=UDim2.new(1,-86,0,22),
-Position=UDim2.fromOffset(78,39),
+Size=UDim2.new(1,-112,0,24),
+Position=UDim2.fromOffset(108,56),
 ZIndex=8,
 }),
 an.NewRoundFrame(aw.UICorner+2,"SquircleOutline",{
@@ -39649,9 +39649,9 @@ end
 local avatar=card:FindFirstChild("Headshot")
 local shown=card:FindFirstChild("DisplayName")
 local handle=card:FindFirstChild("Username")
-if avatar then avatar.Position=UDim2.fromOffset(12,12) end
-if shown then shown.Position=UDim2.fromOffset(78,13) end
-if handle then handle.Position=UDim2.fromOffset(78,39) end
+if avatar then avatar.Position=UDim2.fromOffset(16,18) end
+if shown then shown.Position=UDim2.fromOffset(108,24) end
+if handle then handle.Position=UDim2.fromOffset(108,56) end
 function element:SetUser(id,name,shownName)
 userId=tonumber(id) or ak.LocalPlayer.UserId
 username=tostring(name or username)
