@@ -39553,9 +39553,211 @@ end)
 
 aw.TabModule=H
 
+local function windFindCCU(value, depth)
+if depth > 6 then return nil end
+if type(value) == "number" then return value end
+if type(value) ~= "table" then
+if type(value) == "string" and tonumber(value) then return tonumber(value) end
+return nil
+end
+for _,key in ipairs({"currentCcu","currentCCU","ccu","CCU","active","online"}) do
+local candidate=value[key]
+if type(candidate)=="number" then return candidate end
+if type(candidate)=="string" and tonumber(candidate) then return tonumber(candidate) end
+end
+for _,child in pairs(value) do
+local found=windFindCCU(child,depth+1)
+if found~=nil then return found end
+end
+end
+
+local function windPanelMethods(container)
+if container.CreateUserPanel then return container end
+function container:CreateUserPanel(options)
+options=typeof(options)=="table" and options or {Username=tostring(options or "")}
+local userId=tonumber(options.UserId or options.UserID or options.Id) or ak.LocalPlayer.UserId
+local username=tostring(options.Username or options.UserName or options.Name or ak.LocalPlayer.Name)
+local displayName=tostring(options.DisplayName or username)
+local element=self:Paragraph({Title="",Desc=""})
+local frame=element.ParagraphFrame
+local ui=frame and frame.UIElements
+local body=ui and ui.Main
+local stack=ui and ui.Container
+if not body or not stack then return element end
+if ui.Title then ui.Title.Visible=false end
+if ui.Desc then ui.Desc.Visible=false end
+local card=an.NewRoundFrame(aw.UICorner+2,"SquircleGlass",{
+Parent=stack,
+Name="UserPanel",
+Size=UDim2.new(1,0,0,78),
+AutomaticSize="None",
+ImageTransparency=0.18,
+ThemeTag={ImageColor3="ElementBackground"},
+ClipsDescendants=true,
+}, {
+an.New("ImageLabel",{
+Name="Headshot",
+Parent=stack,
+BackgroundTransparency=1,
+Image="rbxthumb://type=AvatarHeadShot&id="..tostring(userId).."&w=150&h=150",
+Size=UDim2.fromOffset(54,54),
+Position=UDim2.fromOffset(12,12),
+ZIndex=8,
+}, {an.New("UICorner",{CornerRadius=UDim.new(0,14)})}),
+an.New("TextLabel",{
+Name="DisplayName",
+Parent=stack,
+BackgroundTransparency=1,
+Text=displayName,
+TextXAlignment="Left",
+TextYAlignment="Center",
+TextSize=17,
+FontFace=Font.new(an.Font,Enum.FontWeight.SemiBold),
+TextColor3=Color3.new(1,1,1),
+Size=UDim2.new(1,-86,0,25),
+Position=UDim2.fromOffset(78,13),
+ZIndex=8,
+}),
+an.New("TextLabel",{
+Name="Username",
+Parent=stack,
+BackgroundTransparency=1,
+Text="@"..username,
+TextXAlignment="Left",
+TextYAlignment="Center",
+TextSize=14,
+FontFace=Font.new(an.Font,Enum.FontWeight.Medium),
+TextColor3=Color3.new(1,1,1),
+TextTransparency=.35,
+Size=UDim2.new(1,-86,0,22),
+Position=UDim2.fromOffset(78,39),
+ZIndex=8,
+}),
+an.NewRoundFrame(aw.UICorner+2,"SquircleOutline",{
+Name="Outline",
+Parent=stack,
+Size=UDim2.new(1,0,1,0),
+ImageTransparency=.62,
+ThemeTag={ImageColor3="Text"},
+ZIndex=9,
+},{}),
+})
+-- NewRoundFrame accepts its children as a list; keep the card's visible content on the card itself.
+for _,child in ipairs(card:GetChildren()) do
+if child.Parent==stack and child.Name~="Outline" then child.Parent=card end
+end
+local avatar=card:FindFirstChild("Headshot")
+local shown=card:FindFirstChild("DisplayName")
+local handle=card:FindFirstChild("Username")
+if avatar then avatar.Position=UDim2.fromOffset(12,12) end
+if shown then shown.Position=UDim2.fromOffset(78,13) end
+if handle then handle.Position=UDim2.fromOffset(78,39) end
+function element:SetUser(id,name,shownName)
+userId=tonumber(id) or ak.LocalPlayer.UserId
+username=tostring(name or username)
+displayName=tostring(shownName or username)
+if avatar then avatar.Image="rbxthumb://type=AvatarHeadShot&id="..tostring(userId).."&w=150&h=150" end
+if shown then shown.Text=displayName end
+if handle then handle.Text="@"..username end
+end
+return element
+end
+
+function container:CreatePlayerCountPanel(options)
+options=typeof(options)=="table" and options or {CCU=options}
+local ccu=options.CCU or options.CCUCount or options.Players
+local url=options.CCUUrl or options.CCUURL or options.AnalyticsUrl or options.AnalyticsURL or "https://isnowanalytics.onrender.com/api/stats"
+local interval=math.max(.25,tonumber(options.CCUInterval or options.Interval) or 5)
+local element=self:Paragraph({Title="",Desc=""})
+local frame=element.ParagraphFrame
+local ui=frame and frame.UIElements
+local body=ui and ui.Main
+local stack=ui and ui.Container
+if not body or not stack then return element end
+if ui.Title then ui.Title.Visible=false end
+if ui.Desc then ui.Desc.Visible=false end
+local card=an.NewRoundFrame(aw.UICorner+8,"SquircleGlass",{
+Parent=stack,
+Name="PlayerCountPanel",
+Size=UDim2.new(1,0,0,150),
+AutomaticSize="None",
+ImageTransparency=.18,
+ThemeTag={ImageColor3="ElementBackground"},
+ClipsDescendants=true,
+}, {
+an.New("TextLabel",{
+Name="CCULabel",
+Parent=stack,
+BackgroundTransparency=1,
+Text="CCU",
+TextXAlignment="Left",
+TextYAlignment="Center",
+TextSize=56,
+FontFace=Font.new(an.Font,Enum.FontWeight.Bold),
+TextColor3=Color3.new(1,1,1),
+Size=UDim2.new(.5,0,1,0),
+Position=UDim2.fromOffset(24,0),
+ZIndex=8,
+}),
+an.New("TextLabel",{
+Name="CCUNumber",
+Parent=stack,
+BackgroundTransparency=1,
+Text=ccu==nil and "—" or tostring(ccu),
+TextXAlignment="Right",
+TextYAlignment="Center",
+TextSize=62,
+FontFace=Font.new(an.Font,Enum.FontWeight.Bold),
+TextColor3=Color3.new(1,1,1),
+Size=UDim2.new(.5,-24,1,0),
+Position=UDim2.new(.5,0,0,0),
+ZIndex=8,
+}),
+an.NewRoundFrame(aw.UICorner+8,"SquircleOutline",{
+Name="Outline",
+Parent=stack,
+Size=UDim2.new(1,0,1,0),
+ImageTransparency=.62,
+ThemeTag={ImageColor3="Text"},
+ZIndex=9,
+},{}),
+})
+for _,child in ipairs(card:GetChildren()) do
+if child.Parent==stack and child.Name~="Outline" then child.Parent=card end
+end
+local number=card:FindFirstChild("CCUNumber")
+local function setCCU(value)
+ccu=value
+if number then number.Text=value==nil and "—" or tostring(value) end
+end
+function element:SetCCU(value) setCCU(value) end
+task.spawn(function()
+while card.Parent and not aw.Unloaded do
+local ok,value=pcall(function()
+local response=game:HttpGet(url)
+return windFindCCU(game:GetService("HttpService"):JSONDecode(response),0)
+end)
+if ok and value~=nil then setCCU(value) end
+task.wait(interval)
+end
+end)
+return element
+end
+container.AddUserPanel=container.CreateUserPanel
+container.AddPlayerCountPanel=container.CreatePlayerCountPanel
+if container.Section and not container._WindPanelsSectionWrapped then
+local originalSection=container.Section
+container.Section=function(self,options)
+return windPanelMethods(originalSection(self,options))
+end
+container._WindPanelsSectionWrapped=true
+end
+return container
+end
+
 function aw.Tab(J,L)
 L.Parent=aw.UIElements.SideBar.Frame
-return H.New(L,av.WindUI.UIScale)
+return windPanelMethods(H.New(L,av.WindUI.UIScale))
 end
 
 function aw.SelectTab(J,L)
@@ -39563,13 +39765,13 @@ H:SelectTab(L)
 end
 
 function aw.Section(J,L)
-return G.New(
+return windPanelMethods(G.New(
 L,
 aw.UIElements.SideBar.Frame,
 aw.Folder,
 av.WindUI.UIScale,
 aw
-)
+))
 end
 
 function aw.IsResizable(J,L)
