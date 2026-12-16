@@ -39047,6 +39047,19 @@ aw:Close()
 end
 end
 
+function aw.ToggleSidebar(F)
+aw.SidebarCollapsed=not aw.SidebarCollapsed
+local width=aw.SidebarCollapsed and 0 or aw.SideBarWidth
+local contentHeight=aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
+if aw.UIElements.SideBarContainer then
+ap(aw.UIElements.SideBarContainer,0.25,{Size=UDim2.new(0,width,1,contentHeight)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+end
+if aw.UIElements.MainBar then
+ap(aw.UIElements.MainBar,0.25,{Size=UDim2.new(1,-width,1,-aw.Topbar.Height)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+end
+return aw.SidebarCollapsed
+end
+
 function aw.ToggleTransparency(F,G)
 
 aw.Transparent=G
@@ -40840,6 +40853,39 @@ until b
 end
 
 local h=aB(aA)
+
+-- Theme palette and smooth sidebar-collapse controls sit beside the other topbar buttons.
+h.Topbar:Button({
+Name="Theme",
+Icon="palette",
+LayoutOrder=2,
+Callback=function()
+local settings=h.SettingsTab or h:AddSettingsTab()
+if settings and settings.Index then
+h:SelectTab(settings.Index)
+end
+end,
+})
+h.Topbar:Button({
+Name="Sidebar",
+Icon="sidebar-left",
+LayoutOrder=1,
+Callback=function()
+local collapsed=h:ToggleSidebar()
+local button=h.TopBarButtons and h.TopBarButtons[99]
+if button and button.Object then
+local image=button.Object:FindFirstChild("ImageLabel",true)
+if image then
+local iconData=an.Icon(collapsed and "sidebar-right" or "sidebar-left")
+if iconData then
+image.Image=iconData[1]
+image.ImageRectSize=iconData[2] and iconData[2].ImageRectSize
+image.ImageRectOffset=iconData[2] and iconData[2].ImageRectPosition
+end
+end
+end
+end,
+})
 
 aa.Transparent=aA.Transparent
 aa.Window=h
