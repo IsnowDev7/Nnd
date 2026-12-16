@@ -40879,20 +40879,10 @@ Name="Sidebar",
 Icon="panel-left-close",
 LayoutOrder=1,
 Callback=function()
-local collapsed=h:ToggleSidebar()
-local button=h.TopBarButtons and h.TopBarButtons[99]
-if button and button.Object then
-local image=button.Object:FindFirstChild("ImageLabel",true)
-if image then
--- Use direct assets here; calling the internal icon helper from this
--- callback can resolve against UserInputService in some executor runtimes.
-image.Image=collapsed
-and "rbxassetid://111075816195767"
-or "rbxassetid://126579818823552"
-image.ImageRectSize=Vector2.zero
-image.ImageRectOffset=Vector2.zero
-end
-end
+-- Keep this callback limited to the sidebar tween. Do not traverse or
+-- mutate the generated ImageLabel/frame; executor UI wrappers may expose
+-- different child types there.
+h:ToggleSidebar()
 end,
 })
 
