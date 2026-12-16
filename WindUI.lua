@@ -40860,15 +40860,23 @@ Name="Theme",
 Icon="palette",
 LayoutOrder=2,
 Callback=function()
-local settings=h.SettingsTab or h:AddSettingsTab()
-if settings and settings.Index then
-h:SelectTab(settings.Index)
+local names={}
+for name,theme in next,(aa:GetThemes()or{})do
+if theme and theme.Name then
+ table.insert(names,name)
 end
+end
+if #names==0 then return end
+table.sort(names)
+local current=aa:GetCurrentTheme()
+local index=table.find(names,current)or 0
+local nextTheme=names[(index%#names)+1]
+aa:SetTheme(nextTheme)
 end,
 })
 h.Topbar:Button({
 Name="Sidebar",
-Icon="sidebar-left",
+Icon="panel-left-close",
 LayoutOrder=1,
 Callback=function()
 local collapsed=h:ToggleSidebar()
@@ -40876,7 +40884,7 @@ local button=h.TopBarButtons and h.TopBarButtons[99]
 if button and button.Object then
 local image=button.Object:FindFirstChild("ImageLabel",true)
 if image then
-local iconData=an.Icon(collapsed and "sidebar-right" or "sidebar-left")
+local iconData=an.Icon(collapsed and "panel-left-open" or "panel-left-close")
 if iconData then
 image.Image=iconData[1]
 image.ImageRectSize=iconData[2] and iconData[2].ImageRectSize
