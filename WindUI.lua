@@ -37482,7 +37482,7 @@ IconSize=av.IconSize or 22,
 IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
 Folder=av.Folder,
-Resizable=av.Resizable~=false,
+Resizable=aw.SidebarV2 and false or av.Resizable~=false,
 Background=av.Background,
 BackgroundImageTransparency=av.BackgroundImageTransparency or 0,
 ShadowTransparency=av.ShadowTransparency or 0.6,
@@ -37501,9 +37501,11 @@ ToggleKey=av.ToggleKey,
 ElementsRadius=av.ElementsRadius,
 Radius=av.Radius or 16,
 Transparent=av.Transparent or false,
-HideSearchBar=av.HideSearchBar~=false,
+HideSearchBar=aw.SidebarV2 and false or av.HideSearchBar~=false,
 ScrollBarEnabled=av.ScrollBarEnabled or false,
 SideBarWidth=av.SideBarWidth or(av.IconOnly and 50 or 200),
+SidebarV2=av.SidebarV2 or false,
+SidebarV2HeaderHeight=av.SidebarV2HeaderHeight or 70,
 IconOnly=av.IconOnly or false,
 Acrylic=av.Acrylic or false,
 BlurBackground=av.BlurBackground or false,
@@ -37685,7 +37687,7 @@ Size=UDim2.new(
 1,
 aw.ScrollBarEnabled and-3-(aw.UIPadding/2)or 0,
 1,
-not aw.HideSearchBar and-45 or 0
+aw.SidebarV2 and 0 or(not aw.HideSearchBar and-45 or 0)
 ),
 Position=UDim2.new(0,0,1,0),
 AnchorPoint=Vector2.new(0,1),
@@ -37729,18 +37731,18 @@ Size=UDim2.new(
 0,
 aw.SideBarWidth,
 1,
-aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
+aw.SidebarV2 and 0 or(aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height)
 ),
-Position=UDim2.new(0,0,0,aw.Topbar.Height),
+Position=UDim2.new(0,0,0,aw.SidebarV2 and 0 or aw.Topbar.Height),
 BackgroundTransparency=1,
 Visible=true,
 },{
 ao("Frame",{
 Name="Content",
 BackgroundTransparency=1,
-Size=UDim2.new(1,0,1,not aw.HideSearchBar and-45-aw.UIPadding or-aw.UIPadding/2),
-Position=UDim2.new(0,0,1,-aw.UIPadding/2),
-AnchorPoint=Vector2.new(0,1),
+Size=UDim2.new(1,0,1,aw.SidebarV2 and-aw.SidebarV2HeaderHeight-aw.UIPadding or(not aw.HideSearchBar and-45-aw.UIPadding or-aw.UIPadding/2)),
+Position=UDim2.new(0,0,aw.SidebarV2 and aw.SidebarV2HeaderHeight or 1,aw.SidebarV2 and 0 or-aw.UIPadding/2),
+AnchorPoint=Vector2.new(0,aw.SidebarV2 and 0 or 1),
 }),
 aw.UIElements.SideBar,
 })
@@ -37756,7 +37758,7 @@ av.WindUI
 end
 
 aw.UIElements.MainBar=ao("Frame",{
-Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X,1,-aw.Topbar.Height),
+Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X,1,aw.SidebarV2 and 0 or-aw.Topbar.Height),
 Position=UDim2.new(1,0,1,0),
 AnchorPoint=Vector2.new(1,1),
 BackgroundTransparency=1,
@@ -38367,7 +38369,129 @@ PaddingBottom=UDim.new(0,aw.UIPadding),
 }),
 })
 
+if aw.SidebarV2 then
+local v2Header=ao("Frame",{
+Size=UDim2.new(1,0,0,aw.SidebarV2HeaderHeight),
+Position=UDim2.new(0,0,0,0),
+BackgroundTransparency=1,
+ZIndex=20,
+Name="SidebarV2Header",
+})
+v2Header.Parent=aw.UIElements.SideBarContainer
+aw.UIElements.SidebarV2Header=v2Header
+
+local topbar=aw.UIElements.Main.Main.Topbar
+local left=topbar.Left
+local center=topbar.Center
+local right=topbar.Right
+left.Parent=v2Header
+left.Position=UDim2.new(0,aw.UIPadding,0.5,0)
+left.AnchorPoint=Vector2.new(0,0.5)
+left.Size=UDim2.new(0,0,0,aw.SidebarV2HeaderHeight-12)
+left.ZIndex=21
+center.Parent=v2Header
+center.Position=UDim2.new(0,aw.SideBarWidth+aw.UIPadding,0.5,0)
+center.AnchorPoint=Vector2.new(0,0.5)
+center.Size=UDim2.new(0,0,0,aw.SidebarV2HeaderHeight-12)
+center.ZIndex=21
+local controls=ao("Frame",{
+AutomaticSize="X",
+Size=UDim2.new(0,0,0,42),
+Position=UDim2.new(1,-aw.UIPadding,0.5,0),
+AnchorPoint=Vector2.new(1,0.5),
+BackgroundTransparency=1,
+ZIndex=22,
+Name="SidebarV2Controls",
+},{
+ao("UIListLayout",{
+FillDirection="Horizontal",
+VerticalAlignment="Center",
+Padding=UDim.new(0,6),
+SortOrder="LayoutOrder",
+}),
+})
+controls.Parent=v2Header
+aw.UIElements.SidebarV2Controls=controls
+right.Parent=controls
+right.Position=UDim2.new(0,0,0,0)
+right.AnchorPoint=Vector2.new(0,0)
+right.LayoutOrder=4
+right.ZIndex=22
+topbar.Visible=false
+
+local function v2IconButton(iconName,buttonName,callback,layoutOrder)
+local icon=an.Icon(iconName)
+local button=ao("TextButton",{
+Size=UDim2.new(0,39,0,39),
+BackgroundTransparency=1,
+Text="",
+AutoButtonColor=false,
+LayoutOrder=layoutOrder or 1,
+ZIndex=23,
+Name=buttonName,
+},{
+an.NewRoundFrame(aw.UICorner-(aw.UIPadding/2),"Squircle",{
+Size=UDim2.new(1,0,1,0),
+ThemeTag={ImageColor3="ElementBackground",ImageTransparency="ElementBackgroundTransparency"},
+}),
+ao("ImageLabel",{
+Size=UDim2.new(0,19,0,19),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+Image=icon and icon[1],
+ImageRectOffset=icon and icon[2] and icon[2].ImageRectPosition,
+ImageRectSize=icon and icon[2] and icon[2].ImageRectSize,
+ThemeTag={ImageColor3="Text"},
+}),
+})
+if callback then
+an.AddSignal(button.MouseButton1Click,callback)
+end
+return button
+end
+
+local collapseButton=v2IconButton("panel-left","CollapseSidebar",nil,2)
+collapseButton.Position=UDim2.new(1,-aw.UIPadding,0.5,0)
+collapseButton.AnchorPoint=Vector2.new(1,0.5)
+collapseButton.Parent=controls
+aw.UIElements.SidebarV2Collapse=collapseButton
+
+local paletteButton=v2IconButton("palette","SidebarV2Palette",function()
+local names={}
+for name in next,av.WindUI.Themes do
+ table.insert(names,name)
+end
+table.sort(names)
+local current=av.WindUI:GetCurrentTheme()
+local nextName=names[1]
+for index,name in ipairs(names) do
+ if name==current then
+  nextName=names[index%#names+1]
+  break
+ end
+end
+av.WindUI:SetTheme(nextName)
+end,3)
+paletteButton.Position=UDim2.new(1,-aw.UIPadding-48,0.5,0)
+paletteButton.AnchorPoint=Vector2.new(1,0.5)
+paletteButton.Parent=controls
+aw.UIElements.SidebarV2Palette=paletteButton
+local collapsed=false
+an.AddSignal(collapseButton.MouseButton1Click,function()
+collapsed=not collapsed
+local target=collapsed and 64 or aw.SideBarWidth
+ap(aw.UIElements.SideBarContainer,0.25,{Size=UDim2.new(0,target,1,0)}):Play()
+ap(aw.UIElements.MainBar,0.25,{Size=UDim2.new(1,-target,1,0)}):Play()
+ap(left,0.25,{Size=UDim2.new(0,collapsed and 42 or 0,0,aw.SidebarV2HeaderHeight-12)}):Play()
+ap(center,0.25,{Position=UDim2.new(0,collapsed and 54 or aw.SideBarWidth+aw.UIPadding,0.5,0)}):Play()
+end)
+end
+
 an.AddSignal(aw.UIElements.Main.Main.Topbar.Left:GetPropertyChangedSignal"AbsoluteSize",function()
+if aw.SidebarV2 then
+return
+end
 local A=0
 local B=aw.UIElements.Main.Main.Topbar.Right.UIListLayout.AbsoluteContentSize.X
 /av.WindUI.UIScale
@@ -38860,7 +38984,7 @@ ImageTransparency=aw.BackgroundImageTransparency,
 end
 end
 
-if aw.OpenButtonMain and aw.IsOpenButtonEnabled then
+if aw.OpenButtonMain and aw.IsOpenButtonEnabled and not aw.SidebarV2 then
 aw.OpenButtonMain:Visible(false)
 end
 
@@ -38999,7 +39123,7 @@ end
 
 aw.UIElements.Main.Visible=false
 
-if aw.OpenButtonMain and not aw.Destroyed and not aw.IsPC and aw.IsOpenButtonEnabled then
+if aw.OpenButtonMain and not aw.Destroyed and aw.IsOpenButtonEnabled then
 aw.OpenButtonMain:Visible(true)
 end
 end)
@@ -40287,8 +40411,16 @@ local S=false
 
 
 local T=aq("Search","search",aw.UIElements.SideBarContainer,true)
+T.Size=UDim2.new(0,39,0,39)
+T.Position=UDim2.new(1,-aw.UIPadding-96,0.5,-19)
+if aw.SidebarV2 and aw.UIElements.SidebarV2Header then
+T.Name="SidebarV2Search"
+T.Parent=aw.UIElements.SidebarV2Controls
+T.LayoutOrder=1
+else
 T.Size=UDim2.new(1,-aw.UIPadding/2,0,39)
 T.Position=UDim2.new(0,aw.UIPadding/2,0,0)
+end
 
 an.AddSignal(T.MouseButton1Click,function()
 if S then
