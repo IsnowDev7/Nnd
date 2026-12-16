@@ -25630,8 +25630,9 @@ CornerRadius=UDim.new(0,z),
 }),
 }),
 })
+local imageLabel=H:FindFirstChildWhichIsA("ImageLabel",true)
 if l.Icon2(v)then
-H.ImageLabel:Destroy()
+if imageLabel then imageLabel:Destroy() end
 
 local J=l.Image{
 Icon=v,
@@ -25647,6 +25648,7 @@ tweenLabel.Name="ImageLabel"
 tweenLabel.BackgroundTransparency=1
 tweenLabel.Size=UDim2.new(0,0,0,0)
 tweenLabel.Parent=H
+imageLabel=tweenLabel
 elseif string.find(v,"http")and not string.find(v,"roblox.com")then
 local J="WindUI/"..A.."/assets/."..B.."-"..x..".png"
 local L,M=pcall(function()
@@ -25664,8 +25666,8 @@ end
 
 
 local M,N=pcall(getcustomasset,J)
-if M then
-H.ImageLabel.Image=N
+if M and imageLabel then
+imageLabel.Image=N
 else
 warn(
 string.format(
@@ -25691,7 +25693,7 @@ end
 elseif v==""then
 H.Visible=false
 else
-H.ImageLabel.Image=v
+if imageLabel then imageLabel.Image=v end
 end
 
 return H
