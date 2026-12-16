@@ -40884,12 +40884,13 @@ local button=h.TopBarButtons and h.TopBarButtons[99]
 if button and button.Object then
 local image=button.Object:FindFirstChild("ImageLabel",true)
 if image then
-local iconData=an.Icon(collapsed and "panel-left-open" or "panel-left-close")
-if iconData then
-image.Image=iconData[1]
-image.ImageRectSize=iconData[2] and iconData[2].ImageRectSize
-image.ImageRectOffset=iconData[2] and iconData[2].ImageRectPosition
-end
+-- Use direct assets here; calling the internal icon helper from this
+-- callback can resolve against UserInputService in some executor runtimes.
+image.Image=collapsed
+and "rbxassetid://111075816195767"
+or "rbxassetid://126579818823552"
+image.ImageRectSize=Vector2.zero
+image.ImageRectOffset=Vector2.zero
 end
 end
 end,
