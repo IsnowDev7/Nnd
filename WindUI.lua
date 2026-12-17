@@ -37482,7 +37482,9 @@ IconSize=av.IconSize or 22,
 IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
 Folder=av.Folder,
-Resizable=av.Resizable~=false,
+SidebarV2=av.SidebarV2==true,
+SidebarV2HeaderHeight=tonumber(av.SidebarV2HeaderHeight) or 64,
+Resizable=av.SidebarV2==true and false or av.Resizable~=false,
 Background=av.Background,
 BackgroundImageTransparency=av.BackgroundImageTransparency or 0,
 ShadowTransparency=av.ShadowTransparency or 0.6,
@@ -37501,9 +37503,9 @@ ToggleKey=av.ToggleKey,
 ElementsRadius=av.ElementsRadius,
 Radius=av.Radius or 16,
 Transparent=av.Transparent or false,
-HideSearchBar=av.HideSearchBar~=false,
+HideSearchBar=av.SidebarV2==true and true or av.HideSearchBar~=false,
 ScrollBarEnabled=av.ScrollBarEnabled or false,
-SideBarWidth=av.SideBarWidth or(av.IconOnly and 50 or 200),
+SideBarWidth=av.SidebarV2==true and(tonumber(av.SideBarWidth) or 210)or av.SideBarWidth or(av.IconOnly and 50 or 200),
 IconOnly=av.IconOnly or false,
 Acrylic=av.Acrylic or false,
 BlurBackground=av.BlurBackground or false,
@@ -38612,6 +38614,101 @@ end
 
 aw.OpenButtonMain=a.load'G'.New(aw)
 
+-- Optional SidebarV2: self-contained header; it never assumes legacy Topbar children.
+if aw.SidebarV2 then
+    local v2HeaderHeight=aw.SidebarV2HeaderHeight
+    local v2Header=ao("Frame",{
+        Name="SidebarV2Header",
+        Size=UDim2.new(1,0,0,v2HeaderHeight),
+        Position=UDim2.new(0,0,0,0),
+        BackgroundTransparency=1,
+        ZIndex=120,
+    })
+    local v2Title=ao("TextLabel",{
+        Name="Title",
+        Size=UDim2.new(1,-96,0,24),
+        Position=UDim2.new(0,12,0,8),
+        BackgroundTransparency=1,
+        Text=aw.Title or "UI Library",
+        TextColor3=Color3.fromRGB(245,245,245),
+        TextSize=17,
+        Font=Enum.Font.GothamBold,
+        TextXAlignment=Enum.TextXAlignment.Left,
+        TextTruncate=Enum.TextTruncate.AtEnd,
+        ZIndex=121,
+    })
+    local v2Tags=ao("Frame",{
+        Name="Tags",
+        Size=UDim2.new(1,-24,0,22),
+        Position=UDim2.new(0,12,0,34),
+        BackgroundTransparency=1,
+        ZIndex=121,
+    },{ao("UIListLayout",{FillDirection="Horizontal",Padding=UDim.new(0,5),VerticalAlignment="Center"})})
+    v2Title.Parent=v2Header
+    v2Tags.Parent=v2Header
+    aw.UIElements.SidebarV2Header=v2Header
+    aw.UIElements.SidebarV2Tags=v2Tags
+    v2Header.Parent=aw.UIElements.SideBarContainer
+
+    local function v2IconButton(name,icon,order,callback)
+        local data=an.Icon(icon)
+        local button=ao("ImageButton",{
+            Name=name,
+            Size=UDim2.new(0,28,0,28),
+            BackgroundColor3=Color3.fromRGB(74,74,78),
+            BackgroundTransparency=0.08,
+            AutoButtonColor=true,
+            LayoutOrder=order,
+            Image=data and data[1] or "",
+            ImageRectOffset=data and data[2] and data[2].ImageRectPosition or Vector2.zero,
+            ImageRectSize=data and data[2] and data[2].ImageRectSize or Vector2.zero,
+            ImageColor3=Color3.fromRGB(235,235,235),
+            ZIndex=122,
+        })
+        ao("UICorner",{CornerRadius=UDim.new(0,9),Parent=button})
+        button.Parent=v2Header
+        button.Position=UDim2.new(1,-(12+(order-1)*34),0,8)
+        an.AddSignal(button.MouseButton1Click,callback)
+        return button
+    end
+    local collapsed=false
+    local function updateV2Width()
+        local width=collapsed and 62 or aw.SideBarWidth
+        aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,0)
+        aw.UIElements.MainBar.Size=UDim2.new(1,-width,1,0)
+        aw.UIElements.SideBar.Position=UDim2.new(0,0,0,v2HeaderHeight)
+        aw.UIElements.SideBar.Size=UDim2.new(1,0,1,-v2HeaderHeight)
+        aw.UIElements.SideBarContainer.Content.Size=UDim2.new(1,0,1,-v2HeaderHeight-aw.UIPadding/2)
+        if v2Title then v2Title.Visible=not collapsed end
+        if v2Tags then v2Tags.Visible=not collapsed end
+    end
+    v2IconButton("SearchButton","search",1,function()
+        local search=a.load'aj'
+        if search then
+            search.new(aw.TabModule,aw.UIElements.Main,function() aw.CanResize=false end)
+        end
+    end)
+    v2IconButton("CollapseButton","panel-left-close",2,function()
+        collapsed=not collapsed
+        updateV2Width()
+    end)
+    v2IconButton("ThemeButton","palette",3,function()
+        local names=av.WindUI:GetThemes()
+        if names and #names>0 then
+            local current=av.WindUI:GetCurrentTheme()
+            local index=1
+            for i,n in ipairs(names) do if n==current then index=i break end end
+            av.WindUI:SetTheme(names[(index%#names)+1])
+        end
+    end)
+    updateV2Width()
+    aw.UIElements.Main.Main.Topbar.Visible=false
+    aw.UIElements.SideBarContainer.Position=UDim2.new(0,0,0,0)
+    aw.UIElements.SideBarContainer.Size=UDim2.new(0,aw.SideBarWidth,1,0)
+    aw.UIElements.MainBar.Position=UDim2.new(1,0,1,0)
+    aw.UIElements.MainBar.Size=UDim2.new(1,-aw.SideBarWidth,1,0)
+end
+
 task.spawn(function()
 local iconSource=aw.IconImage or aw.Icon
 if iconSource then
@@ -38861,7 +38958,7 @@ end
 end
 
 if aw.OpenButtonMain and aw.IsOpenButtonEnabled then
-aw.OpenButtonMain:Visible(false)
+aw.OpenButtonMain:Visible(aw.SidebarV2)
 end
 
 
@@ -38999,7 +39096,7 @@ end
 
 aw.UIElements.Main.Visible=false
 
-if aw.OpenButtonMain and not aw.Destroyed and not aw.IsPC and aw.IsOpenButtonEnabled then
+if aw.OpenButtonMain and not aw.Destroyed and aw.IsOpenButtonEnabled then
 aw.OpenButtonMain:Visible(true)
 end
 end)
@@ -40126,7 +40223,7 @@ if aw.UIElements.Main.Main.Topbar.Center.Visible==false then
 aw.UIElements.Main.Main.Topbar.Center.Visible=true
 end
 N.Window=aw
-return at:New(N,aw.UIElements.Main.Main.Topbar.Center.Holder)
+return at:New(N,aw.SidebarV2 and aw.UIElements.SidebarV2Tags or aw.UIElements.Main.Main.Topbar.Center.Holder)
 end
 
 local M=av.WindUI.GenerateGUID()
