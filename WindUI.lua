@@ -38488,10 +38488,10 @@ ap(center,0.25,{Position=UDim2.new(0,collapsed and 54 or aw.SideBarWidth+aw.UIPa
 end)
 end
 
-an.AddSignal(aw.UIElements.Main.Main.Topbar.Left:GetPropertyChangedSignal"AbsoluteSize",function()
-if aw.SidebarV2 then
-return
-end
+local legacyTopbar=aw.UIElements.Main.Main.Topbar
+local legacyTopbarLeft=aw.SidebarV2 and nil or legacyTopbar:FindFirstChild("Left")
+if legacyTopbarLeft then
+an.AddSignal(legacyTopbarLeft:GetPropertyChangedSignal"AbsoluteSize",function()
 local A=0
 local B=aw.UIElements.Main.Main.Topbar.Right.UIListLayout.AbsoluteContentSize.X
 /av.WindUI.UIScale
@@ -38512,8 +38512,9 @@ aw.UIElements.Main.Main.Topbar.Center.Size=UDim2.new(
 0
 )
 end)
+end
 
-if aw.Topbar.ButtonsType~="Default"then
+if not aw.SidebarV2 and aw.Topbar.ButtonsType~="Default"then
 an.AddSignal(aw.UIElements.Main.Main.Topbar.Right:GetPropertyChangedSignal"AbsoluteSize",function()
 aw.UIElements.Main.Main.Topbar.Left.Position=UDim2.new(
 0,
