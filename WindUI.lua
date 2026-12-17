@@ -35094,13 +35094,33 @@ VerticalAlignment="Top",
 an.ElementFrame=au
 
 -- Detachable section cards stay in the WindUI ScreenGui layer when the main
--- window is hidden. The icon is both the detach/attach action and the drag handle.
+-- window is hidden. The icon is the detach/attach action and the card/header
+-- can be dragged freely.
 local detached=false
 local sectionParent=au.Parent
 local originalBackgroundTransparency=au.BackgroundTransparency
 local originalBackgroundColor=au.BackgroundColor3
+local originalAbsolutePosition=au.AbsolutePosition
+local originalAbsoluteSize=au.AbsoluteSize
 local detachPath
 local detachDrag
+local detachGuide=af("Frame",{
+BackgroundColor3=Color3.fromRGB(190,190,190),
+BackgroundTransparency=1,
+BorderSizePixel=0,
+Visible=false,
+ZIndex=1999,
+})
+local detachGuideCorner=af("UICorner",{CornerRadius=UDim.new(1,0)})
+detachGuideCorner.Parent=detachGuide
+detachGuide.Parent=am.WindUI.ScreenGui
+local detachCorner=af("UICorner",{CornerRadius=UDim.new(0,12)})
+detachCorner.Parent=au
+au.ClipsDescendants=true
+
+local function screenScale()
+return am.UIScale or 1
+end
 local function getDetachPath()
 if not an.DetachSavePosition or not am.Window.Folder or not writefile then return nil end
 local folder="WindUI/"..tostring(am.Window.Folder).."/sections"
@@ -35138,22 +35158,81 @@ BottomLeft={Vector2.new(0,1),UDim2.new(0,18,1,-18)},Bottom={Vector2.new(0.5,1),U
 }
 return table.unpack(positions[an.DetachPosition]or positions.TopRight)
 end
+local function updateOriginalMarker()
+if not au.Parent or not au:IsDescendantOf(game) then return end
+local scale=screenScale()
+originalAbsolutePosition=au.AbsolutePosition
+originalAbsoluteSize=au.AbsoluteSize
+detachGuide.Position=UDim2.fromOffset(originalAbsolutePosition.X/scale,(originalAbsolutePosition.Y+originalAbsoluteSize.Y-2)/scale)
+detachGuide.Size=UDim2.fromOffset(math.max(40,originalAbsoluteSize.X/scale),2)
+end
+local function fadeGuide(show)
+if not show then
+local tween=aa.Tween(detachGuide,0.2,{BackgroundTransparency=1})
+tween.Completed:Connect(function() detachGuide.Visible=false end)
+tween:Play()
+return
+end
+detachGuide.Visible=true
+detachGuide.BackgroundTransparency=1
+local tween=aa.Tween(detachGuide,0.25,{BackgroundTransparency=0.12})
+tween:Play()
+end
+local function tweenCard(properties,duration,callback)
+local tween=aa.Tween(au,duration or 0.25,properties)
+if callback then tween.Completed:Connect(callback) end
+tween:Play()
+return tween
+end
+local function snapToGuide()
+if not detached then return end
+local scale=screenScale()
+local current=au.AbsolutePosition
+local target=Vector2.new(originalAbsolutePosition.X,originalAbsolutePosition.Y)
+local center=au.AbsolutePosition+au.AbsoluteSize/2
+local targetCenter=target+originalAbsoluteSize/2
+if (center-targetCenter).Magnitude<=70 then
+local targetPosition=UDim2.fromOffset(target.X/scale,target.Y/scale)
+tweenCard({Position=targetPosition},0.25,function() saveDetachPosition() end)
+end
+end
 local function setDetached(value)
 detached=value==true
 if detached then
+updateOriginalMarker()
+local scale=screenScale()
+local currentPosition=au.AbsolutePosition
+local currentSize=au.AbsoluteSize
 au.Parent=am.WindUI.ScreenGui
-au.Size=UDim2.new(0,math.max(240,math.min(420,au.AbsoluteSize.X/(am.UIScale or 1))),0,math.max(70,au.AbsoluteSize.Y/(am.UIScale or 1)))
+au.AnchorPoint=Vector2.new(0,0)
+au.Position=UDim2.fromOffset(currentPosition.X/scale,currentPosition.Y/scale)
+au.Size=UDim2.fromOffset(math.max(1,currentSize.X/scale),math.max(1,currentSize.Y/scale))
 au.ZIndex=1000
+au.ClipsDescendants=true
 if an.DetachBackground then
 au.BackgroundColor3=an.DetachBackgroundColor
-au.BackgroundTransparency=an.DetachBackgroundTransparency
+au.BackgroundTransparency=1
 end
 if not loadDetachPosition() then
 local anchor,position=getDetachPlacement()
 au.AnchorPoint=anchor
 au.Position=position
 end
+fadeGuide(true)
+if an.DetachBackground then
+local targetTransparency=an.DetachBackgroundTransparency
+tweenCard({BackgroundTransparency=targetTransparency},0.22)
+end
 else
+local scale=screenScale()
+local currentPosition=au.AbsolutePosition
+au.Parent=am.WindUI.ScreenGui
+au.AnchorPoint=Vector2.new(0,0)
+au.Position=UDim2.fromOffset(currentPosition.X/scale,currentPosition.Y/scale)
+au.ZIndex=1000
+fadeGuide(false)
+local target=UDim2.fromOffset(originalAbsolutePosition.X/scale,originalAbsolutePosition.Y/scale)
+tweenCard({Position=target},0.25,function()
 au.Parent=sectionParent
 au.AnchorPoint=Vector2.new(0,0)
 au.Position=UDim2.new(0,0,0,0)
@@ -35161,6 +35240,8 @@ au.Size=UDim2.new(1,0,0,0)
 au.ZIndex=1
 au.BackgroundTransparency=originalBackgroundTransparency
 au.BackgroundColor3=originalBackgroundColor
+au.ClipsDescendants=true
+end)
 end
 if detachButton then detachButton.ImageTransparency=detached and 0.1 or 0 end
 if detachDrag then detachDrag:Set(detached) end
@@ -35184,12 +35265,13 @@ function an.Attach(aw) setDetached(false) end
 if an.Detachable and loadDetachPosition() then setDetached(true) end
 if an.DetachDraggable then
 detachDrag=aa.Drag(au,{au,au.Outline and au.Outline.Top},function(active)
-if not active then saveDetachPosition() end
+if not active then
+snapToGuide()
+saveDetachPosition()
+end
 end)
 end
-aa.AddSignal(detachButton.MouseButton1Click,function()
-setDetached(not detached)
-end)
+aa.AddSignal(detachButton.MouseButton1Click,function() setDetached(not detached) end)
 
 -- Measure the complete section stack instead of relying on nested
 -- AutomaticSize propagation. This includes paragraphs, whose wrapped text
