@@ -26120,14 +26120,6 @@ ImageColor3="Notification2",
 ImageTransparency="Notification2Transparency",
 },
 }),
-b.NewRoundFrame(math.max(1,f.UICorner-1),"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
-ZIndex=5,
-ThemeTag={
-ImageColor3="NotificationBorder",
-ImageTransparency="NotificationBorderTransparency",
-},
-}),
 d("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
@@ -26136,8 +26128,8 @@ ZIndex=1,
 },{
 d("Frame",{
 Size=UDim2.new(1,0,1,0),
-BackgroundColor3=Color3.fromRGB(8,8,8),
-BackgroundTransparency=0.38,
+BackgroundColor3=Color3.fromRGB(10,10,10),
+BackgroundTransparency=0.72,
 ZIndex=1,
 ClipsDescendants=true,
 },{
@@ -34870,8 +34862,8 @@ DetachPosition="TopRight",
 DetachDraggable=true,
 DetachSavePosition=true,
 DetachBackground=true,
-DetachBackgroundColor=Color3.fromRGB(42,42,42),
-DetachBackgroundTransparency=0.02,
+DetachBackgroundColor=Color3.fromRGB(48,48,48),
+DetachBackgroundTransparency=0.08,
 DetachKey=am.Title,
 UIElements={},
 
@@ -35138,15 +35130,6 @@ detachGuideCorner.Parent=detachGuide
 detachGuide.Parent=am.WindUI.ScreenGui
 local detachCorner=af("UICorner",{CornerRadius=UDim.new(0,12)})
 detachCorner.Parent=au
-local detachPanelOutline=aa.NewRoundFrame(math.max(1,am.Window.ElementConfig.UICorner-1),"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ImageTransparency=0.18,
-ZIndex=1002,
-Active=false,
-ThemeTag={ImageColor3="SectionBoxBorder"},
-})
-detachPanelOutline.Parent=au
 au.ClipsDescendants=true
 
 local function screenScale()
