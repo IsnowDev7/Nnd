@@ -37483,7 +37483,7 @@ IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
 Folder=av.Folder,
 SidebarV2=av.SidebarV2==true,
-SidebarV2HeaderHeight=tonumber(av.SidebarV2HeaderHeight) or 64,
+SidebarV2HeaderHeight=tonumber(av.SidebarV2HeaderHeight) or 120,
 Resizable=av.SidebarV2==true and false or av.Resizable~=false,
 Background=av.Background,
 BackgroundImageTransparency=av.BackgroundImageTransparency or 0,
@@ -38614,20 +38614,38 @@ end
 
 aw.OpenButtonMain=a.load'G'.New(aw)
 
--- Optional SidebarV2: self-contained header; it never assumes legacy Topbar children.
+-- SidebarV2 (WindUI V2 layout): no topbar. The sidebar owns logo, title, tags,
+-- search field and collapse toggle. Collapse keeps an icon-only rail.
 if aw.SidebarV2 then
-    local v2HeaderHeight=aw.SidebarV2HeaderHeight
+    local COLLAPSED_WIDTH=62
+    local HEADER_H=aw.SidebarV2HeaderHeight
+    local collapsed=false
+    aw.Topbar.Height=0
+    aw.UIElements.Main.Main.Topbar.Visible=false
+
     local v2Header=ao("Frame",{
         Name="SidebarV2Header",
-        Size=UDim2.new(1,0,0,v2HeaderHeight),
-        Position=UDim2.new(0,0,0,0),
+        Size=UDim2.new(1,0,0,HEADER_H),
         BackgroundTransparency=1,
         ZIndex=120,
     })
+    v2Header.Parent=aw.UIElements.SideBarContainer
+    aw.UIElements.SidebarV2Header=v2Header
+
+    local v2Logo=ao("Frame",{
+        Name="Logo",
+        Size=UDim2.fromOffset(22,22),
+        Position=UDim2.new(0,12,0,12),
+        BackgroundTransparency=1,
+        ZIndex=121,
+    })
+    v2Logo.Parent=v2Header
+    aw.UIElements.SidebarV2Logo=v2Logo
+
     local v2Title=ao("TextLabel",{
         Name="Title",
-        Size=UDim2.new(1,-96,0,24),
-        Position=UDim2.new(0,12,0,8),
+        Size=UDim2.new(1,-100,0,22),
+        Position=UDim2.new(0,42,0,12),
         BackgroundTransparency=1,
         Text=aw.Title or "UI Library",
         TextColor3=Color3.fromRGB(245,245,245),
@@ -38637,62 +38655,167 @@ if aw.SidebarV2 then
         TextTruncate=Enum.TextTruncate.AtEnd,
         ZIndex=121,
     })
+    v2Title.Parent=v2Header
+    aw.UIElements.SidebarV2Title=v2Title
+
     local v2Tags=ao("Frame",{
         Name="Tags",
-        Size=UDim2.new(1,-24,0,22),
-        Position=UDim2.new(0,12,0,34),
+        Size=UDim2.new(1,-24,0,18),
+        Position=UDim2.new(0,12,0,40),
         BackgroundTransparency=1,
         ZIndex=121,
-    },{ao("UIListLayout",{FillDirection="Horizontal",Padding=UDim.new(0,5),VerticalAlignment="Center"})})
-    v2Title.Parent=v2Header
+    },{ao("UIListLayout",{SortOrder="LayoutOrder",FillDirection="Horizontal",Padding=UDim.new(0,5),VerticalAlignment="Center"})})
     v2Tags.Parent=v2Header
-    aw.UIElements.SidebarV2Header=v2Header
     aw.UIElements.SidebarV2Tags=v2Tags
-    v2Header.Parent=aw.UIElements.SideBarContainer
 
-    local function v2IconButton(name,icon,order,callback)
+    if aw.Author then
+        local v2Author=ao("TextLabel",{
+            Name="Author",
+            Size=UDim2.new(0,0,1,0),
+            AutomaticSize=Enum.AutomaticSize.X,
+            BackgroundTransparency=1,
+            Text=aw.Author,
+            TextColor3=Color3.fromRGB(150,150,160),
+            TextSize=12,
+            Font=Enum.Font.GothamMedium,
+            TextXAlignment=Enum.TextXAlignment.Left,
+            LayoutOrder=0,
+            ZIndex=121,
+        })
+        v2Author.Parent=v2Tags
+        aw.UIElements.SidebarV2Author=v2Author
+    end
+
+    local function setIcon(btn,icon)
         local data=an.Icon(icon)
-        local button=ao("ImageButton",{
+        if data then
+            btn.Image=data[1]
+            btn.ImageRectOffset=data[2] and data[2].ImageRectPosition or Vector2.zero
+            btn.ImageRectSize=data[2] and data[2].ImageRectSize or Vector2.zero
+        end
+    end
+
+    local function v2Button(name,icon)
+        local btn=ao("ImageButton",{
             Name=name,
-            Size=UDim2.new(0,28,0,28),
-            BackgroundColor3=Color3.fromRGB(74,74,78),
-            BackgroundTransparency=0.08,
+            Size=UDim2.fromOffset(28,28),
+            BackgroundColor3=Color3.fromRGB(56,56,60),
+            BackgroundTransparency=0.15,
             AutoButtonColor=true,
-            LayoutOrder=order,
-            Image=data and data[1] or "",
-            ImageRectOffset=data and data[2] and data[2].ImageRectPosition or Vector2.zero,
-            ImageRectSize=data and data[2] and data[2].ImageRectSize or Vector2.zero,
             ImageColor3=Color3.fromRGB(235,235,235),
             ZIndex=122,
         })
-        ao("UICorner",{CornerRadius=UDim.new(0,9),Parent=button})
-        button.Parent=v2Header
-        button.Position=UDim2.new(1,-(12+(order-1)*34),0,8)
-        an.AddSignal(button.MouseButton1Click,callback)
-        return button
+        ao("UICorner",{CornerRadius=UDim.new(0,9),Parent=btn})
+        setIcon(btn,icon)
+        btn.Parent=v2Header
+        return btn
     end
-    local collapsed=false
-    local function updateV2Width()
-        local width=collapsed and 62 or aw.SideBarWidth
-        aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,0)
-        aw.UIElements.MainBar.Size=UDim2.new(1,-width,1,0)
-        aw.UIElements.SideBar.Position=UDim2.new(0,0,0,v2HeaderHeight)
-        aw.UIElements.SideBar.Size=UDim2.new(1,0,1,-v2HeaderHeight)
-        aw.UIElements.SideBarContainer.Content.Size=UDim2.new(1,0,1,-v2HeaderHeight-aw.UIPadding/2)
-        if v2Title then v2Title.Visible=not collapsed end
-        if v2Tags then v2Tags.Visible=not collapsed end
-    end
-    v2IconButton("SearchButton","search",1,function()
+
+    local v2Collapse=v2Button("CollapseButton","panel-left-close")
+
+    local v2Search=ao("TextButton",{
+        Name="SearchField",
+        Size=UDim2.new(1,-24,0,36),
+        Position=UDim2.new(0,12,0,HEADER_H-44),
+        BackgroundColor3=Color3.fromRGB(38,38,42),
+        BackgroundTransparency=0.1,
+        AutoButtonColor=true,
+        Text="",
+        ZIndex=121,
+    })
+    ao("UICorner",{CornerRadius=UDim.new(0,10),Parent=v2Search})
+    v2Search.Parent=v2Header
+
+    local v2SearchIcon=ao("ImageLabel",{
+        Name="Icon",
+        Size=UDim2.fromOffset(18,18),
+        Position=UDim2.new(0,10,0.5,-9),
+        BackgroundTransparency=1,
+        ImageColor3=Color3.fromRGB(180,180,190),
+        ZIndex=122,
+    })
+    setIcon(v2SearchIcon,"search")
+    v2SearchIcon.Parent=v2Search
+
+    local v2SearchLabel=ao("TextLabel",{
+        Name="Placeholder",
+        Size=UDim2.new(1,-40,1,0),
+        Position=UDim2.new(0,36,0,0),
+        BackgroundTransparency=1,
+        Text="Search",
+        TextColor3=Color3.fromRGB(150,150,160),
+        TextSize=14,
+        Font=Enum.Font.GothamMedium,
+        TextXAlignment=Enum.TextXAlignment.Left,
+        ZIndex=122,
+    })
+    v2SearchLabel.Parent=v2Search
+
+    an.AddSignal(v2Search.MouseButton1Click,function()
         local search=a.load'aj'
         if search then
-            search.new(aw.TabModule,aw.UIElements.Main,function() aw.CanResize=false end)
+            aw.CanResize=false
+            search.new(aw.TabModule,aw.UIElements.Main,function()
+                if aw.Resizable then aw.CanResize=true end
+            end)
         end
     end)
-    v2IconButton("CollapseButton","panel-left-close",2,function()
+
+    local function updateV2Layout()
+        local width=collapsed and COLLAPSED_WIDTH or aw.SideBarWidth
+        aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,0)
+        aw.UIElements.SideBarContainer.Position=UDim2.new(0,0,0,0)
+        aw.UIElements.MainBar.Size=UDim2.new(1,-width,1,0)
+        aw.UIElements.MainBar.Position=UDim2.new(1,0,1,0)
+        aw.UIElements.SideBar.Position=UDim2.new(0,0,0,HEADER_H)
+        aw.UIElements.SideBar.Size=UDim2.new(1,0,1,-HEADER_H)
+        aw.UIElements.SideBarContainer.Content.Size=UDim2.new(1,0,1,-HEADER_H-aw.UIPadding/2)
+
+        v2Title.Visible=not collapsed
+        v2Tags.Visible=not collapsed
+        v2SearchLabel.Visible=not collapsed
+
+        if collapsed then
+            v2Logo.Position=UDim2.new(0.5,-11,0,12)
+            v2Collapse.Position=UDim2.new(0.5,-14,0,40)
+            v2Search.Size=UDim2.fromOffset(36,36)
+            v2Search.Position=UDim2.new(0.5,-18,0,HEADER_H-44)
+            v2SearchIcon.Position=UDim2.new(0.5,-9,0.5,-9)
+        else
+            v2Logo.Position=UDim2.new(0,12,0,12)
+            v2Collapse.Position=UDim2.new(1,-40,0,11)
+            v2Search.Size=UDim2.new(1,-24,0,36)
+            v2Search.Position=UDim2.new(0,12,0,HEADER_H-44)
+            v2SearchIcon.Position=UDim2.new(0,10,0.5,-9)
+        end
+    end
+
+    aw.SidebarV2Toggle=function()
         collapsed=not collapsed
-        updateV2Width()
+        aw.SidebarCollapsed=collapsed
+        setIcon(v2Collapse,collapsed and "panel-left-open" or "panel-left-close")
+        updateV2Layout()
+        return collapsed
+    end
+
+    an.AddSignal(v2Collapse.MouseButton1Click,function()
+        aw.SidebarV2Toggle()
     end)
-    v2IconButton("ThemeButton","palette",3,function()
+
+    local v2Palette=ao("ImageButton",{
+        Name="ThemeButton",
+        Size=UDim2.fromOffset(32,32),
+        Position=UDim2.new(1,-46,0,14),
+        BackgroundColor3=Color3.fromRGB(56,56,60),
+        BackgroundTransparency=0.15,
+        AutoButtonColor=true,
+        ImageColor3=Color3.fromRGB(235,235,235),
+        ZIndex=100,
+    })
+    ao("UICorner",{CornerRadius=UDim.new(0,9),Parent=v2Palette})
+    setIcon(v2Palette,"palette")
+    v2Palette.Parent=aw.UIElements.MainBar
+    an.AddSignal(v2Palette.MouseButton1Click,function()
         local names=av.WindUI:GetThemes()
         if names and #names>0 then
             local current=av.WindUI:GetCurrentTheme()
@@ -38701,12 +38824,8 @@ if aw.SidebarV2 then
             av.WindUI:SetTheme(names[(index%#names)+1])
         end
     end)
-    updateV2Width()
-    aw.UIElements.Main.Main.Topbar.Visible=false
-    aw.UIElements.SideBarContainer.Position=UDim2.new(0,0,0,0)
-    aw.UIElements.SideBarContainer.Size=UDim2.new(0,aw.SideBarWidth,1,0)
-    aw.UIElements.MainBar.Position=UDim2.new(1,0,1,0)
-    aw.UIElements.MainBar.Size=UDim2.new(1,-aw.SideBarWidth,1,0)
+
+    updateV2Layout()
 end
 
 task.spawn(function()
@@ -38715,7 +38834,7 @@ if iconSource then
 local B=ao("Frame",{
 Size=UDim2.new(0,22,0,22),
 BackgroundTransparency=1,
-Parent=aw.UIElements.Main.Main.Topbar.Left,
+Parent=aw.UIElements.SidebarV2Logo or aw.UIElements.Main.Main.Topbar.Left,
 })
 
 x=an.Image(
@@ -38758,10 +38877,12 @@ end
 function aw.SetTitle(B,C)
 aw.Title=C
 z.Text=C
+if aw.UIElements.SidebarV2Title then aw.UIElements.SidebarV2Title.Text=C end
 end
 
 function aw.SetAuthor(B,C)
 aw.Author=C
+if aw.UIElements.SidebarV2Author then aw.UIElements.SidebarV2Author.Text=C end
 if not v then
 v=createAuthor(aw.Author)
 end
@@ -39147,6 +39268,7 @@ end
 end
 
 function aw.ToggleSidebar(F)
+if aw.SidebarV2Toggle then return aw.SidebarV2Toggle() end
 aw.SidebarCollapsed=not aw.SidebarCollapsed
 local width=aw.SidebarCollapsed and 0 or aw.SideBarWidth
 local contentHeight=aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
