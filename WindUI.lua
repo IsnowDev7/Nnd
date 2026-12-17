@@ -34854,8 +34854,8 @@ DetachPosition="TopRight",
 DetachDraggable=true,
 DetachSavePosition=true,
 DetachBackground=true,
-DetachBackgroundColor=Color3.fromRGB(48,48,48),
-DetachBackgroundTransparency=0.08,
+DetachBackgroundColor=Color3.fromRGB(42,42,42),
+DetachBackgroundTransparency=0.02,
 DetachKey=am.Title,
 UIElements={},
 
@@ -35108,6 +35108,8 @@ local guideWindowPosition=Vector2.new(0,0)
 local originalGuideWindowPosition=Vector2.new(0,0)
 local detachPath
 local detachDrag
+local detachUserInput=game:GetService("UserInputService")
+local detachRunService=game:GetService("RunService")
 local detachGuide=af("Frame",{
 BackgroundColor3=Color3.fromRGB(190,190,190),
 BackgroundTransparency=1,
@@ -35241,7 +35243,7 @@ end
 fadeGuide(true)
 if an.DetachBackground then
 local targetTransparency=an.DetachBackgroundTransparency
-tweenCard({BackgroundTransparency=targetTransparency},0.22)
+tweenCard({BackgroundTransparency=targetTransparency},0.3)
 end
 else
 local scale=screenScale()
@@ -35252,7 +35254,8 @@ au.Position=UDim2.fromOffset(currentPosition.X/scale,currentPosition.Y/scale)
 au.ZIndex=1000
 fadeGuide(false)
 local target=UDim2.fromOffset(originalAbsolutePosition.X/scale,originalAbsolutePosition.Y/scale)
-tweenCard({Position=target},0.25,function()
+if an.DetachBackground then
+ tweenCard({Position=target,BackgroundTransparency=1},0.32,function()
 au.Parent=sectionParent
 au.AnchorPoint=Vector2.new(0,0)
 au.Position=UDim2.new(0,0,0,0)
@@ -35262,6 +35265,18 @@ au.BackgroundTransparency=originalBackgroundTransparency
 au.BackgroundColor3=originalBackgroundColor
 au.ClipsDescendants=true
 end)
+else
+tweenCard({Position=target},0.32,function()
+au.Parent=sectionParent
+au.AnchorPoint=Vector2.new(0,0)
+au.Position=UDim2.new(0,0,0,0)
+au.Size=UDim2.new(1,0,0,0)
+au.ZIndex=1
+au.BackgroundTransparency=originalBackgroundTransparency
+au.BackgroundColor3=originalBackgroundColor
+au.ClipsDescendants=true
+end)
+end
 end
 if detachButton then detachButton.ImageTransparency=detached and 0.1 or 0 end
 if detachDrag then detachDrag:Set(detached) end
@@ -35283,15 +35298,64 @@ end
 function an.Detach(aw) setDetached(true) end
 function an.Attach(aw) setDetached(false) end
 if an.Detachable and loadDetachPosition() then setDetached(true) end
-if an.DetachDraggable then
-detachDrag=aa.Drag(au,{au,au.Outline and au.Outline.Top},function(active)
-if not active then
+-- Dedicated drag handling: the arrow is the only toggle; the header is the
+-- freeform mouse/touch drag surface and never changes the open state.
+local detachDragging=false
+local detachDragInput=nil
+local detachDragStartInput=nil
+local detachDragStartPosition=nil
+local detachDragMoved=false
+local detachHeader=au.Outline and au.Outline.Top
+local function finishDetachDrag()
+if not detachDragging then return end
+detachDragging=false
+detachDragInput=nil
+detachDragStartInput=nil
+detachDragStartPosition=nil
 snapToGuide()
 saveDetachPosition()
+task.delay(0.08,function() detachDragMoved=false end)
+end
+local function updateDetachDrag(input)
+if not detachDragging or not detached or not detachDragStartInput or not detachDragStartPosition then return end
+local delta=input.Position-detachDragStartInput.Position
+if math.abs(delta.X)>2 or math.abs(delta.Y)>2 then detachDragMoved=true end
+local scale=screenScale()
+au.AnchorPoint=Vector2.new(0,0)
+au.Position=UDim2.fromOffset(detachDragStartPosition.X/scale+delta.X/scale,detachDragStartPosition.Y/scale+delta.Y/scale)
+updateOriginalMarker()
+end
+if detachHeader then
+detachHeader.InputBegan:Connect(function(input)
+if not detached or not an.DetachDraggable then return end
+if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+ detachDragging=true
+ detachDragInput=input
+ detachDragStartInput=input
+ detachDragStartPosition=au.AbsolutePosition
+ end
+end)
+detachHeader.InputChanged:Connect(function(input)
+if input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch then
+ detachDragInput=input
 end
 end)
 end
-aa.AddSignal(detachButton.MouseButton1Click,function() setDetached(not detached) end)
+detachUserInput.InputChanged:Connect(function(input)
+if detachDragging and input==detachDragInput then updateDetachDrag(input) end
+end)
+detachUserInput.InputEnded:Connect(function(input)
+if detachDragging and (input==detachDragStartInput or input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch) then finishDetachDrag() end
+end)
+aa.AddSignal(detachButton.MouseButton1Click,function()
+if detachDragMoved then return end
+setDetached(not detached)
+end)
+if guideWindow then
+detachRunService.RenderStepped:Connect(function()
+if detached then updateOriginalMarker() end
+end)
+end
 if guideWindow then
 guideWindow:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
 if detached then updateOriginalMarker() end
