@@ -26050,7 +26050,6 @@ ImageColor3="NotificationDuration",
 
 local p=d("Frame",{
 Size=UDim2.new(1,h.Icon and-28-f.UIPadding or 0,1,0),
-ZIndex=3,
 Position=UDim2.new(1,0,0,0),
 AnchorPoint=Vector2.new(1,0),
 BackgroundTransparency=1,
@@ -26124,22 +26123,11 @@ d("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 Name="DurationFrame",
-ZIndex=1,
 },{
-d("Frame",{
-Size=UDim2.new(1,0,1,0),
-BackgroundColor3=Color3.fromRGB(10,10,10),
-BackgroundTransparency=0.72,
-ZIndex=1,
-ClipsDescendants=true,
-},{
-d("UICorner",{CornerRadius=UDim.new(0,f.UICorner),}),
-}),
 d("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 ClipsDescendants=true,
-ZIndex=2,
 },{
 m,
 }),
@@ -26199,6 +26187,7 @@ Enum.EasingDirection.Out
 e(r,0.45,{Position=UDim2.new(0,0,1,0)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 if h.Duration then
 m.Size=UDim2.new(0,r.DurationFrame.AbsoluteSize.X,1,0)
+m.ImageTransparency=0.2
 m.ImageColor3=Color3.fromRGB(60,205,95)
 task.delay(h.Duration*0.68,function()
 if not h.Closed then
