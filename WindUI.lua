@@ -35096,7 +35096,6 @@ local detached=false
 local sectionParent=au.Parent
 local detachPath
 local detachDrag
-local detachWasMoved=false
 local function getDetachPath()
 if not an.DetachSavePosition or not am.Window.Folder or not writefile then return nil end
 local folder="WindUI/"..tostring(am.Window.Folder).."/sections"
@@ -35173,17 +35172,11 @@ function an.Detach(aw) setDetached(true) end
 function an.Attach(aw) setDetached(false) end
 if an.Detachable and loadDetachPosition() then setDetached(true) end
 if an.DetachDraggable then
-detachDrag=aa.Drag(au,{detachButton},function(active)
-if active then
- detachWasMoved=true
-else
- saveDetachPosition()
- task.delay(0.08,function() detachWasMoved=false end)
-end
+detachDrag=aa.Drag(au,{au,au.Outline and au.Outline.Top},function(active)
+if not active then saveDetachPosition() end
 end)
 end
 aa.AddSignal(detachButton.MouseButton1Click,function()
-if detachWasMoved then return end
 setDetached(not detached)
 end)
 
