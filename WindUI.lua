@@ -34847,15 +34847,16 @@ DescFontWeight=am.DescFontWeight or Enum.FontWeight.Medium,
 TextTransparency=am.TextTransparency or 0.05,
 DescTextTransparency=am.DescTextTransparency or 0.4,
 Opened=am.Opened or false,
-Detachable=am.Detachable~=false,
-DetachIcon=am.DetachIcon or "square-arrow-up-right",
-DetachPosition=am.DetachPosition or "TopRight",
-DetachDraggable=am.DetachDraggable~=false,
-DetachSavePosition=am.DetachSavePosition~=false,
-DetachBackground=am.DetachBackground~=false,
-DetachBackgroundColor=am.DetachBackgroundColor or Color3.fromRGB(48,48,48),
-DetachBackgroundTransparency=am.DetachBackgroundTransparency or 0.08,
-DetachKey=am.DetachKey or am.Flag or am.Title,
+-- Detachable sections are permanent by design; no section options are required.
+Detachable=true,
+DetachIcon="square-arrow-up-right",
+DetachPosition="TopRight",
+DetachDraggable=true,
+DetachSavePosition=true,
+DetachBackground=true,
+DetachBackgroundColor=Color3.fromRGB(48,48,48),
+DetachBackgroundTransparency=0.08,
+DetachKey=am.Title,
 UIElements={},
 
 HeaderSize=48,
@@ -35267,8 +35268,8 @@ if detachDrag then detachDrag:Set(detached) end
 if detached then saveDetachPosition() end
 end
 function an.SetDetachable(aw,ax)
-an.Detachable=ax~=false
-detachButton.Visible=an.Detachable
+an.Detachable=true
+detachButton.Visible=true
 UpdateTitleSize()
 end
 function an.SetDetachPosition(aw,ax)
