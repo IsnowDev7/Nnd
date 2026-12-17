@@ -8,7 +8,6 @@ local Window = WindUI:CreateWindow({
     Author = "by you",
     Folder = "MyHub",
     Size = UDim2.fromOffset(580, 460),
-    IconOnly = true, -- sidebar shows only icons and is 50px wide
 })
 
 Window:EditOpenButton({
