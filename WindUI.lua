@@ -34852,6 +34852,9 @@ DetachIcon=am.DetachIcon or "square-arrow-up-right",
 DetachPosition=am.DetachPosition or "TopRight",
 DetachDraggable=am.DetachDraggable~=false,
 DetachSavePosition=am.DetachSavePosition~=false,
+DetachBackground=am.DetachBackground~=false,
+DetachBackgroundColor=am.DetachBackgroundColor or Color3.fromRGB(48,48,48),
+DetachBackgroundTransparency=am.DetachBackgroundTransparency or 0.08,
 DetachKey=am.DetachKey or am.Flag or am.Title,
 UIElements={},
 
@@ -35094,6 +35097,8 @@ an.ElementFrame=au
 -- window is hidden. The icon is both the detach/attach action and the drag handle.
 local detached=false
 local sectionParent=au.Parent
+local originalBackgroundTransparency=au.BackgroundTransparency
+local originalBackgroundColor=au.BackgroundColor3
 local detachPath
 local detachDrag
 local function getDetachPath()
@@ -35139,6 +35144,10 @@ if detached then
 au.Parent=am.WindUI.ScreenGui
 au.Size=UDim2.new(0,math.max(240,math.min(420,au.AbsoluteSize.X/(am.UIScale or 1))),0,math.max(70,au.AbsoluteSize.Y/(am.UIScale or 1)))
 au.ZIndex=1000
+if an.DetachBackground then
+au.BackgroundColor3=an.DetachBackgroundColor
+au.BackgroundTransparency=an.DetachBackgroundTransparency
+end
 if not loadDetachPosition() then
 local anchor,position=getDetachPlacement()
 au.AnchorPoint=anchor
@@ -35150,6 +35159,8 @@ au.AnchorPoint=Vector2.new(0,0)
 au.Position=UDim2.new(0,0,0,0)
 au.Size=UDim2.new(1,0,0,0)
 au.ZIndex=1
+au.BackgroundTransparency=originalBackgroundTransparency
+au.BackgroundColor3=originalBackgroundColor
 end
 if detachButton then detachButton.ImageTransparency=detached and 0.1 or 0 end
 if detachDrag then detachDrag:Set(detached) end
