@@ -26119,6 +26119,14 @@ ImageColor3="Notification2",
 ImageTransparency="Notification2Transparency",
 },
 }),
+b.NewRoundFrame(math.max(1,f.UICorner-1),"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+ImageTransparency=0.78,
+ZIndex=5,
+ThemeTag={
+ImageColor3="NotificationBorder",
+},
+}),
 d("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
