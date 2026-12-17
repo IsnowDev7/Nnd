@@ -37482,9 +37482,9 @@ IconSize=av.IconSize or 22,
 IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
 Folder=av.Folder,
-SidebarV2=av.SidebarV2==true,
+SidebarV2=true,
 SidebarV2HeaderHeight=tonumber(av.SidebarV2HeaderHeight) or 120,
-Resizable=av.SidebarV2==true and false or av.Resizable~=false,
+Resizable=false,
 Background=av.Background,
 BackgroundImageTransparency=av.BackgroundImageTransparency or 0,
 ShadowTransparency=av.ShadowTransparency or 0.6,
@@ -37501,11 +37501,11 @@ TopBarButtonIconSize=av.TopBarButtonIconSize,
 
 ToggleKey=av.ToggleKey,
 ElementsRadius=av.ElementsRadius,
-Radius=av.Radius or 16,
+Radius=av.Radius or 24,
 Transparent=av.Transparent or false,
-HideSearchBar=av.SidebarV2==true and true or av.HideSearchBar~=false,
+HideSearchBar=true,
 ScrollBarEnabled=av.ScrollBarEnabled or false,
-SideBarWidth=av.SidebarV2==true and(tonumber(av.SideBarWidth) or 210)or av.SideBarWidth or(av.IconOnly and 50 or 200),
+SideBarWidth=tonumber(av.SideBarWidth) or 210,
 IconOnly=av.IconOnly or false,
 Acrylic=av.Acrylic or false,
 BlurBackground=av.BlurBackground or false,
@@ -37733,7 +37733,7 @@ aw.SideBarWidth,
 1,
 aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
 ),
-Position=UDim2.new(0,0,0,aw.Topbar.Height),
+Position=UDim2.new(0,aw.UIPadding,0,aw.Topbar.Height),
 BackgroundTransparency=1,
 Visible=true,
 },{
@@ -37758,8 +37758,8 @@ av.WindUI
 end
 
 aw.UIElements.MainBar=ao("Frame",{
-Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X,1,-aw.Topbar.Height),
-Position=UDim2.new(1,0,1,0),
+Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X-aw.UIPadding*2,1,-aw.Topbar.Height-aw.UIPadding),
+Position=UDim2.new(1,-aw.UIPadding,1,-aw.UIPadding),
 AnchorPoint=Vector2.new(1,1),
 BackgroundTransparency=1,
 ClipsDescendants=true,
@@ -38614,9 +38614,9 @@ end
 
 aw.OpenButtonMain=a.load'G'.New(aw)
 
--- SidebarV2 (WindUI V2 layout): no topbar. The sidebar owns logo, title, tags,
--- search field and collapse toggle. Collapse keeps an icon-only rail.
-if aw.SidebarV2 then
+-- Permanent sidebar header: topbar removed; sidebar owns logo, title, tags,
+-- the original search bar component, palette and collapse. Collapse = icon rail.
+do
     local COLLAPSED_WIDTH=62
     local HEADER_H=aw.SidebarV2HeaderHeight
     local collapsed=false
@@ -38644,7 +38644,7 @@ if aw.SidebarV2 then
 
     local v2Title=ao("TextLabel",{
         Name="Title",
-        Size=UDim2.new(1,-100,0,22),
+        Size=UDim2.new(1,-130,0,22),
         Position=UDim2.new(0,42,0,12),
         BackgroundTransparency=1,
         Text=aw.Title or "UI Library",
@@ -38712,45 +38712,19 @@ if aw.SidebarV2 then
     end
 
     local v2Collapse=v2Button("CollapseButton","panel-left-close")
+    local v2Palette=v2Button("ThemeButton","palette")
+    an.AddSignal(v2Palette.MouseButton1Click,function()
+        local names=av.WindUI:GetThemes()
+        if names and #names>0 then
+            local current=av.WindUI:GetCurrentTheme()
+            local index=1
+            for i,n in ipairs(names) do if n==current then index=i break end end
+            av.WindUI:SetTheme(names[(index%#names)+1])
+        end
+    end)
 
-    local v2Search=ao("TextButton",{
-        Name="SearchField",
-        Size=UDim2.new(1,-24,0,36),
-        Position=UDim2.new(0,12,0,HEADER_H-44),
-        BackgroundColor3=Color3.fromRGB(38,38,42),
-        BackgroundTransparency=0.1,
-        AutoButtonColor=true,
-        Text="",
-        ZIndex=121,
-    })
-    ao("UICorner",{CornerRadius=UDim.new(0,10),Parent=v2Search})
-    v2Search.Parent=v2Header
-
-    local v2SearchIcon=ao("ImageLabel",{
-        Name="Icon",
-        Size=UDim2.fromOffset(18,18),
-        Position=UDim2.new(0,10,0.5,-9),
-        BackgroundTransparency=1,
-        ImageColor3=Color3.fromRGB(180,180,190),
-        ZIndex=122,
-    })
-    setIcon(v2SearchIcon,"search")
-    v2SearchIcon.Parent=v2Search
-
-    local v2SearchLabel=ao("TextLabel",{
-        Name="Placeholder",
-        Size=UDim2.new(1,-40,1,0),
-        Position=UDim2.new(0,36,0,0),
-        BackgroundTransparency=1,
-        Text="Search",
-        TextColor3=Color3.fromRGB(150,150,160),
-        TextSize=14,
-        Font=Enum.Font.GothamMedium,
-        TextXAlignment=Enum.TextXAlignment.Left,
-        ZIndex=122,
-    })
-    v2SearchLabel.Parent=v2Search
-
+    local v2Search=aq("Search","search",v2Header,true)
+    v2Search.ZIndex=122
     an.AddSignal(v2Search.MouseButton1Click,function()
         local search=a.load'aj'
         if search then
@@ -38763,30 +38737,32 @@ if aw.SidebarV2 then
 
     local function updateV2Layout()
         local width=collapsed and COLLAPSED_WIDTH or aw.SideBarWidth
-        aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,0)
-        aw.UIElements.SideBarContainer.Position=UDim2.new(0,0,0,0)
-        aw.UIElements.MainBar.Size=UDim2.new(1,-width,1,0)
-        aw.UIElements.MainBar.Position=UDim2.new(1,0,1,0)
+        aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,-aw.UIPadding*2)
+        aw.UIElements.SideBarContainer.Position=UDim2.new(0,aw.UIPadding,0,aw.UIPadding)
+        aw.UIElements.MainBar.Size=UDim2.new(1,-(width+aw.UIPadding*3),1,-aw.UIPadding*2)
+        aw.UIElements.MainBar.Position=UDim2.new(1,-aw.UIPadding,1,-aw.UIPadding)
         aw.UIElements.SideBar.Position=UDim2.new(0,0,0,HEADER_H)
         aw.UIElements.SideBar.Size=UDim2.new(1,0,1,-HEADER_H)
         aw.UIElements.SideBarContainer.Content.Size=UDim2.new(1,0,1,-HEADER_H-aw.UIPadding/2)
 
         v2Title.Visible=not collapsed
         v2Tags.Visible=not collapsed
-        v2SearchLabel.Visible=not collapsed
+        v2Palette.Visible=not collapsed
+        for _,d in ipairs(v2Search:GetDescendants()) do
+            if d:IsA("TextLabel") then d.Visible=not collapsed end
+        end
 
         if collapsed then
             v2Logo.Position=UDim2.new(0.5,-11,0,12)
             v2Collapse.Position=UDim2.new(0.5,-14,0,40)
             v2Search.Size=UDim2.fromOffset(36,36)
             v2Search.Position=UDim2.new(0.5,-18,0,HEADER_H-44)
-            v2SearchIcon.Position=UDim2.new(0.5,-9,0.5,-9)
         else
             v2Logo.Position=UDim2.new(0,12,0,12)
             v2Collapse.Position=UDim2.new(1,-40,0,11)
+            v2Palette.Position=UDim2.new(1,-76,0,11)
             v2Search.Size=UDim2.new(1,-24,0,36)
             v2Search.Position=UDim2.new(0,12,0,HEADER_H-44)
-            v2SearchIcon.Position=UDim2.new(0,10,0.5,-9)
         end
     end
 
@@ -38800,29 +38776,6 @@ if aw.SidebarV2 then
 
     an.AddSignal(v2Collapse.MouseButton1Click,function()
         aw.SidebarV2Toggle()
-    end)
-
-    local v2Palette=ao("ImageButton",{
-        Name="ThemeButton",
-        Size=UDim2.fromOffset(32,32),
-        Position=UDim2.new(1,-46,0,14),
-        BackgroundColor3=Color3.fromRGB(56,56,60),
-        BackgroundTransparency=0.15,
-        AutoButtonColor=true,
-        ImageColor3=Color3.fromRGB(235,235,235),
-        ZIndex=100,
-    })
-    ao("UICorner",{CornerRadius=UDim.new(0,9),Parent=v2Palette})
-    setIcon(v2Palette,"palette")
-    v2Palette.Parent=aw.UIElements.MainBar
-    an.AddSignal(v2Palette.MouseButton1Click,function()
-        local names=av.WindUI:GetThemes()
-        if names and #names>0 then
-            local current=av.WindUI:GetCurrentTheme()
-            local index=1
-            for i,n in ipairs(names) do if n==current then index=i break end end
-            av.WindUI:SetTheme(names[(index%#names)+1])
-        end
     end)
 
     updateV2Layout()
@@ -39079,7 +39032,7 @@ end
 end
 
 if aw.OpenButtonMain and aw.IsOpenButtonEnabled then
-aw.OpenButtonMain:Visible(aw.SidebarV2)
+aw.OpenButtonMain:Visible(true)
 end
 
 
@@ -39276,7 +39229,7 @@ if aw.UIElements.SideBarContainer then
 ap(aw.UIElements.SideBarContainer,0.25,{Size=UDim2.new(0,width,1,contentHeight)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 if aw.UIElements.MainBar then
-ap(aw.UIElements.MainBar,0.25,{Size=UDim2.new(1,-width,1,-aw.Topbar.Height)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(aw.UIElements.MainBar,0.25,{Size=UDim2.new(1,-width-aw.UIPadding*2,1,-aw.Topbar.Height-aw.UIPadding)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 return aw.SidebarCollapsed
 end
@@ -39749,7 +39702,7 @@ if aw.OpenButtonMain and aw.OpenButtonMain.Button then
 an.AddSignal(aw.OpenButtonMain.Button.TextButton.MouseButton1Click,function()
 
 
-aw:Open()
+if aw.Closed then aw:Open() else aw:Close() end
 end)
 end
 
