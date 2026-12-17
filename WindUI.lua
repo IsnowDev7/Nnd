@@ -26050,6 +26050,7 @@ ImageColor3="NotificationDuration",
 
 local p=d("Frame",{
 Size=UDim2.new(1,h.Icon and-28-f.UIPadding or 0,1,0),
+ZIndex=3,
 Position=UDim2.new(1,0,0,0),
 AnchorPoint=Vector2.new(1,0),
 BackgroundTransparency=1,
@@ -26119,28 +26120,37 @@ ImageColor3="Notification2",
 ImageTransparency="Notification2Transparency",
 },
 }),
+b.NewRoundFrame(math.max(1,f.UICorner-1),"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+ZIndex=5,
+ThemeTag={
+ImageColor3="NotificationBorder",
+ImageTransparency="NotificationBorderTransparency",
+},
+}),
 d("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 Name="DurationFrame",
+ZIndex=1,
 },{
-
-
-
-
-
-
+d("Frame",{
+Size=UDim2.new(1,0,1,0),
+BackgroundColor3=Color3.fromRGB(8,8,8),
+BackgroundTransparency=0.38,
+ZIndex=1,
+ClipsDescendants=true,
+},{
+d("UICorner",{CornerRadius=UDim.new(0,f.UICorner),}),
+}),
 d("Frame",{
 Size=UDim2.new(1,0,1,0),
 BackgroundTransparency=1,
 ClipsDescendants=true,
+ZIndex=2,
 },{
 m,
 }),
-
-
-
-
 }),
 d("ImageLabel",{
 Name="Background",
@@ -26197,6 +26207,12 @@ Enum.EasingDirection.Out
 e(r,0.45,{Position=UDim2.new(0,0,1,0)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 if h.Duration then
 m.Size=UDim2.new(0,r.DurationFrame.AbsoluteSize.X,1,0)
+m.ImageColor3=Color3.fromRGB(60,205,95)
+task.delay(h.Duration*0.68,function()
+if not h.Closed then
+ e(m,math.max(0.15,h.Duration*0.32),{ImageColor3=Color3.fromRGB(225,60,60)},Enum.EasingStyle.Linear,Enum.EasingDirection.InOut):Play()
+end
+end)
 e(
 r.DurationFrame.Frame,
 h.Duration,
@@ -35122,6 +35138,15 @@ detachGuideCorner.Parent=detachGuide
 detachGuide.Parent=am.WindUI.ScreenGui
 local detachCorner=af("UICorner",{CornerRadius=UDim.new(0,12)})
 detachCorner.Parent=au
+local detachPanelOutline=aa.NewRoundFrame(math.max(1,am.Window.ElementConfig.UICorner-1),"SquircleOutline",{
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ImageTransparency=0.18,
+ZIndex=1002,
+Active=false,
+ThemeTag={ImageColor3="SectionBoxBorder"},
+})
+detachPanelOutline.Parent=au
 au.ClipsDescendants=true
 
 local function screenScale()
