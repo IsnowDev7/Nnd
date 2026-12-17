@@ -38614,12 +38614,13 @@ end
 
 aw.OpenButtonMain=a.load'G'.New(aw)
 
--- Permanent sidebar header: topbar removed. Logo + title on the left; search,
--- palette and collapse are icon-only buttons built from the original search bar component.
+-- Sidebar layout, no topbar. Logo + title + tags + icon-only search sit in the sidebar.
+-- Palette and collapse icons sit on the content panel (top-right).
 do
     local GAP=aw.UIPadding
+    local PANEL_TOP=4
     local EXPANDED_HEADER=64
-    local COLLAPSED_HEADER=168
+    local COLLAPSED_HEADER=110
     local COLLAPSED_WIDTH=62
     local collapsed=false
     aw.Topbar.Height=0
@@ -38646,7 +38647,7 @@ do
 
     local v2Title=ao("TextLabel",{
         Name="Title",
-        Size=UDim2.new(1,-150,0,22),
+        Size=UDim2.new(1,-80,0,22),
         Position=UDim2.new(0,42,0,12),
         BackgroundTransparency=1,
         Text=aw.Title or "UI Library",
@@ -38662,7 +38663,7 @@ do
 
     local v2Tags=ao("Frame",{
         Name="Tags",
-        Size=UDim2.new(1,-150,0,18),
+        Size=UDim2.new(1,-80,0,18),
         Position=UDim2.new(0,12,0,40),
         BackgroundTransparency=1,
         ZIndex=121,
@@ -38688,30 +38689,32 @@ do
         aw.UIElements.SidebarV2Author=v2Author
     end
 
-    local function iconOnly(el)
-        for _,d in ipairs(el:GetDescendants()) do
-            if d:IsA("TextLabel") or d:IsA("TextBox") then d.Visible=false end
-        end
-    end
-
-    local function componentButton(icon)
-        local el=aq("","search",v2Header,true)
-        el.ZIndex=122
+    local function setIcon(btn,icon)
         local data=an.Icon(icon)
-        for _,d in ipairs(el:GetDescendants()) do
-            if d:IsA("ImageLabel") and data then
-                d.Image=data[1]
-                d.ImageRectOffset=data[2] and data[2].ImageRectPosition or Vector2.zero
-                d.ImageRectSize=data[2] and data[2].ImageRectSize or Vector2.zero
-            end
+        if data then
+            btn.Image=data[1]
+            btn.ImageRectOffset=data[2] and data[2].ImageRectPosition or Vector2.zero
+            btn.ImageRectSize=data[2] and data[2].ImageRectSize or Vector2.zero
         end
-        iconOnly(el)
-        return el
     end
 
-    local v2Search=componentButton("search")
-    local v2Palette=componentButton("palette")
-    local v2Collapse=componentButton("panel-left-close")
+    local function iconButton(parent,icon,size)
+        local btn=ao("ImageButton",{
+            Name=icon,
+            Size=UDim2.fromOffset(size,size),
+            BackgroundTransparency=1,
+            AutoButtonColor=false,
+            ImageColor3=Color3.fromRGB(235,235,235),
+            ZIndex=130,
+        })
+        setIcon(btn,icon)
+        btn.Parent=parent
+        return btn
+    end
+
+    local v2Search=iconButton(v2Header,"search",24)
+    local v2Palette=iconButton(aw.UIElements.MainBar,"palette",26)
+    local v2Collapse=iconButton(aw.UIElements.MainBar,"panel-left-close",26)
 
     an.AddSignal(v2Search.MouseButton1Click,function()
         local search=a.load'aj'
@@ -38740,7 +38743,7 @@ do
 
         aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,0)
         aw.UIElements.SideBarContainer.Position=UDim2.new(0,0,0,0)
-        aw.UIElements.MainBar.Size=UDim2.new(1,-(width+GAP),1,-GAP*2)
+        aw.UIElements.MainBar.Size=UDim2.new(1,-(width+GAP),1,-GAP-PANEL_TOP)
         aw.UIElements.MainBar.Position=UDim2.new(1,-GAP,1,-GAP)
         aw.UIElements.SideBar.Position=UDim2.new(0,0,0,headerH)
         aw.UIElements.SideBar.Size=UDim2.new(1,0,1,-headerH)
@@ -38748,21 +38751,15 @@ do
 
         v2Title.Visible=not collapsed
         v2Tags.Visible=not collapsed
-
         if collapsed then
             v2Logo.Position=UDim2.new(0.5,-11,0,12)
-            v2Search.Position=UDim2.new(0.5,-16,0,48)
-            v2Palette.Position=UDim2.new(0.5,-16,0,88)
-            v2Collapse.Position=UDim2.new(0.5,-16,0,128)
+            v2Search.Position=UDim2.new(0.5,-12,0,48)
         else
             v2Logo.Position=UDim2.new(0,12,0,12)
-            v2Search.Position=UDim2.new(1,-124,0,16)
-            v2Palette.Position=UDim2.new(1,-84,0,16)
-            v2Collapse.Position=UDim2.new(1,-44,0,16)
+            v2Search.Position=UDim2.new(1,-36,0,20)
         end
-        for _,el in ipairs({v2Search,v2Palette,v2Collapse}) do
-            el.Size=UDim2.fromOffset(32,32)
-        end
+        v2Palette.Position=UDim2.new(1,-72,0,PANEL_TOP+8)
+        v2Collapse.Position=UDim2.new(1,-38,0,PANEL_TOP+8)
     end
 
     aw.SidebarV2Toggle=function()
