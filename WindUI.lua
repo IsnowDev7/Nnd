@@ -36408,7 +36408,7 @@ ShowTabTitle=ap.ShowTabTitle,
 TabTitleAlign=ap.TabTitleAlign or"Left",
 CustomEmptyPage=(ap.CustomEmptyPage and next(ap.CustomEmptyPage)~=nil)and ap.CustomEmptyPage
 or{Icon="lucide:frown",IconSize=48,Title="This tab is Empty",Desc=nil},
-Border=ap.Border,
+Border=true,
 Selected=false,
 Index=nil,
 Parent=ap.Parent,
@@ -36453,14 +36453,14 @@ ImageColor3="TabBackground",
 },
 ImageTransparency=1,
 },{
-ak.NewRoundFrame(ar.UICorner-1,"Glass-1.4",{
+ak.NewRoundFrame(math.max(1,ar.UICorner-1),"SquircleOutline",{
 Size=UDim2.new(1,1,1,1),
 ThemeTag={
 ImageColor3="TabBorder",
 },
 AnchorPoint=Vector2.new(0.5,0.5),
 Position=UDim2.new(0.5,0,0.5,0),
-ImageTransparency=1,
+ImageTransparency=0.88,
 Name="Outline",
 },{
 
