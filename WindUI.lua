@@ -34847,6 +34847,12 @@ DescFontWeight=am.DescFontWeight or Enum.FontWeight.Medium,
 TextTransparency=am.TextTransparency or 0.05,
 DescTextTransparency=am.DescTextTransparency or 0.4,
 Opened=am.Opened or false,
+Detachable=am.Detachable~=false,
+DetachIcon=am.DetachIcon or "square-arrow-up-right",
+DetachPosition=am.DetachPosition or "TopRight",
+DetachDraggable=am.DetachDraggable~=false,
+DetachSavePosition=am.DetachSavePosition~=false,
+DetachKey=am.DetachKey or am.Flag or am.Title,
 UIElements={},
 
 HeaderSize=48,
@@ -34942,12 +34948,30 @@ if an.Desc then
 at=createTitle(an.Desc,"Desc")
 end
 
+local detachIcon=aa.Icon(an.DetachIcon)
+local detachButton=af("ImageButton",{
+Size=UDim2.new(0,an.IconSize,0,an.IconSize),
+BackgroundTransparency=1,
+AutoButtonColor=false,
+Visible=an.Detachable,
+Image=detachIcon and detachIcon[1],
+ImageRectSize=detachIcon and detachIcon[2]and detachIcon[2].ImageRectSize,
+ImageRectOffset=detachIcon and detachIcon[2]and detachIcon[2].ImageRectPosition,
+ThemeTag={
+ImageTransparency="SectionExpandIconTransparency",
+ImageColor3="SectionExpandIcon",
+},
+})
+
 local function UpdateTitleSize()
 local au=0
 if ao then
 au=au-(an.IconSize+8)
 end
 if aq.Visible then
+au=au-(an.IconSize+8)
+end
+if detachButton.Visible then
 au=au-(an.IconSize+8)
 end
 ar.Size=UDim2.new(1,au,0,0)
@@ -35033,6 +35057,7 @@ VerticalAlignment="Center",
 HorizontalAlignment="Left",
 }),
 aq,
+detachButton,
 }),
 af("Frame",{
 BackgroundTransparency=1,
@@ -35064,6 +35089,103 @@ VerticalAlignment="Top",
 
 
 an.ElementFrame=au
+
+-- Detachable section cards stay in the WindUI ScreenGui layer when the main
+-- window is hidden. The icon is both the detach/attach action and the drag handle.
+local detached=false
+local sectionParent=au.Parent
+local detachPath
+local detachDrag
+local detachWasMoved=false
+local function getDetachPath()
+if not an.DetachSavePosition or not am.Window.Folder or not writefile then return nil end
+local folder="WindUI/"..tostring(am.Window.Folder).."/sections"
+if makefolder and (not isfolder or not isfolder(folder)) then pcall(makefolder,folder) end
+return folder.."/"..aa.SanitizeFilename(tostring(an.DetachKey))..".json"
+end
+detachPath=getDetachPath()
+local function saveDetachPosition()
+if not detachPath or not writefile then return end
+local ok,data=pcall(function()
+return game:GetService("HttpService"):JSONEncode({
+XScale=au.Position.X.Scale,
+XOffset=au.Position.X.Offset,
+YScale=au.Position.Y.Scale,
+YOffset=au.Position.Y.Offset,
+})
+end)
+if ok then pcall(writefile,detachPath,data) end
+end
+local function loadDetachPosition()
+if not detachPath or not isfile or not readfile then return false end
+local ok,data=pcall(function()
+return game:GetService("HttpService"):JSONDecode(readfile(detachPath))
+end)
+if not ok or type(data)~="table" then return false end
+if type(data.XScale)~="number" or type(data.XOffset)~="number" or type(data.YScale)~="number" or type(data.YOffset)~="number" then return false end
+au.Position=UDim2.new(data.XScale,data.XOffset,data.YScale,data.YOffset)
+return true
+end
+local function getDetachPlacement()
+local positions={
+TopLeft={Vector2.new(0,0),UDim2.new(0,18,0,18)},Top={Vector2.new(0.5,0),UDim2.new(0.5,0,0,18)},TopRight={Vector2.new(1,0),UDim2.new(1,-18,0,18)},
+MiddleLeft={Vector2.new(0,0.5),UDim2.new(0,18,0.5,0)},Center={Vector2.new(0.5,0.5),UDim2.new(0.5,0,0.5,0)},MiddleRight={Vector2.new(1,0.5),UDim2.new(1,-18,0.5,0)},
+BottomLeft={Vector2.new(0,1),UDim2.new(0,18,1,-18)},Bottom={Vector2.new(0.5,1),UDim2.new(0.5,0,1,-18)},BottomRight={Vector2.new(1,1),UDim2.new(1,-18,1,-18)},
+}
+return table.unpack(positions[an.DetachPosition]or positions.TopRight)
+end
+local function setDetached(value)
+detached=value==true
+if detached then
+au.Parent=am.WindUI.ScreenGui
+au.Size=UDim2.new(0,math.max(240,math.min(420,au.AbsoluteSize.X/(am.UIScale or 1))),0,math.max(70,au.AbsoluteSize.Y/(am.UIScale or 1)))
+au.ZIndex=1000
+if not loadDetachPosition() then
+local anchor,position=getDetachPlacement()
+au.AnchorPoint=anchor
+au.Position=position
+end
+else
+au.Parent=sectionParent
+au.AnchorPoint=Vector2.new(0,0)
+au.Position=UDim2.new(0,0,0,0)
+au.Size=UDim2.new(1,0,0,0)
+au.ZIndex=1
+end
+if detachButton then detachButton.ImageTransparency=detached and 0.1 or 0 end
+if detachDrag then detachDrag:Set(detached) end
+if detached then saveDetachPosition() end
+end
+function an.SetDetachable(aw,ax)
+an.Detachable=ax~=false
+detachButton.Visible=an.Detachable
+UpdateTitleSize()
+end
+function an.SetDetachPosition(aw,ax)
+an.DetachPosition=ax or "TopRight"
+if detached and not loadDetachPosition() then
+local anchor,position=getDetachPlacement()
+au.AnchorPoint=anchor
+au.Position=position
+end
+end
+function an.Detach(aw) setDetached(true) end
+function an.Attach(aw) setDetached(false) end
+if an.Detachable and loadDetachPosition() then setDetached(true) end
+if an.DetachDraggable then
+detachDrag=aa.Drag(au,{detachButton},function(active)
+if active then
+ detachWasMoved=true
+else
+ saveDetachPosition()
+ task.delay(0.08,function() detachWasMoved=false end)
+end
+end)
+end
+aa.AddSignal(detachButton.MouseButton1Click,function()
+if detachWasMoved then return end
+setDetached(not detached)
+end)
 
 -- Measure the complete section stack instead of relying on nested
 -- AutomaticSize propagation. This includes paragraphs, whose wrapped text
@@ -37482,9 +37604,7 @@ IconSize=av.IconSize or 22,
 IconThemed=av.IconThemed,
 IconRadius=av.IconRadius or 0,
 Folder=av.Folder,
-SidebarV2=true,
-SidebarV2HeaderHeight=tonumber(av.SidebarV2HeaderHeight) or 120,
-Resizable=false,
+Resizable=av.Resizable~=false,
 Background=av.Background,
 BackgroundImageTransparency=av.BackgroundImageTransparency or 0,
 ShadowTransparency=av.ShadowTransparency or 0.6,
@@ -37501,11 +37621,11 @@ TopBarButtonIconSize=av.TopBarButtonIconSize,
 
 ToggleKey=av.ToggleKey,
 ElementsRadius=av.ElementsRadius,
-Radius=av.Radius or 24,
+Radius=av.Radius or 16,
 Transparent=av.Transparent or false,
-HideSearchBar=true,
+HideSearchBar=av.HideSearchBar~=false,
 ScrollBarEnabled=av.ScrollBarEnabled or false,
-SideBarWidth=tonumber(av.SideBarWidth) or 210,
+SideBarWidth=av.SideBarWidth or(av.IconOnly and 50 or 200),
 IconOnly=av.IconOnly or false,
 Acrylic=av.Acrylic or false,
 BlurBackground=av.BlurBackground or false,
@@ -37733,7 +37853,7 @@ aw.SideBarWidth,
 1,
 aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
 ),
-Position=UDim2.new(0,aw.UIPadding,0,aw.Topbar.Height),
+Position=UDim2.new(0,0,0,aw.Topbar.Height),
 BackgroundTransparency=1,
 Visible=true,
 },{
@@ -37758,8 +37878,8 @@ av.WindUI
 end
 
 aw.UIElements.MainBar=ao("Frame",{
-Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X-aw.UIPadding*2,1,-aw.Topbar.Height-aw.UIPadding),
-Position=UDim2.new(1,-aw.UIPadding,1,-aw.UIPadding),
+Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X,1,-aw.Topbar.Height),
+Position=UDim2.new(1,0,1,0),
 AnchorPoint=Vector2.new(1,1),
 BackgroundTransparency=1,
 ClipsDescendants=true,
@@ -38614,175 +38734,13 @@ end
 
 aw.OpenButtonMain=a.load'G'.New(aw)
 
--- Sidebar layout, no topbar. Logo + title + tags + icon-only search sit in the sidebar.
--- Palette and collapse icons sit on the content panel (top-right).
-do
-    local GAP=aw.UIPadding
-    local PANEL_TOP=4
-    local EXPANDED_HEADER=64
-    local COLLAPSED_HEADER=110
-    local COLLAPSED_WIDTH=62
-    local collapsed=false
-    aw.Topbar.Height=0
-    aw.UIElements.Main.Main.Topbar.Visible=false
-
-    local v2Header=ao("Frame",{
-        Name="SidebarV2Header",
-        Size=UDim2.new(1,0,0,EXPANDED_HEADER),
-        BackgroundTransparency=1,
-        ZIndex=120,
-    })
-    v2Header.Parent=aw.UIElements.SideBarContainer
-    aw.UIElements.SidebarV2Header=v2Header
-
-    local v2Logo=ao("Frame",{
-        Name="Logo",
-        Size=UDim2.fromOffset(22,22),
-        Position=UDim2.new(0,12,0,12),
-        BackgroundTransparency=1,
-        ZIndex=121,
-    })
-    v2Logo.Parent=v2Header
-    aw.UIElements.SidebarV2Logo=v2Logo
-
-    local v2Title=ao("TextLabel",{
-        Name="Title",
-        Size=UDim2.new(1,-80,0,22),
-        Position=UDim2.new(0,42,0,12),
-        BackgroundTransparency=1,
-        Text=aw.Title or "UI Library",
-        TextColor3=Color3.fromRGB(245,245,245),
-        TextSize=17,
-        Font=Enum.Font.GothamBold,
-        TextXAlignment=Enum.TextXAlignment.Left,
-        TextTruncate=Enum.TextTruncate.AtEnd,
-        ZIndex=121,
-    })
-    v2Title.Parent=v2Header
-    aw.UIElements.SidebarV2Title=v2Title
-
-    local v2Tags=ao("Frame",{
-        Name="Tags",
-        Size=UDim2.new(1,-80,0,18),
-        Position=UDim2.new(0,12,0,40),
-        BackgroundTransparency=1,
-        ZIndex=121,
-    },{ao("UIListLayout",{SortOrder="LayoutOrder",FillDirection="Horizontal",Padding=UDim.new(0,5),VerticalAlignment="Center"})})
-    v2Tags.Parent=v2Header
-    aw.UIElements.SidebarV2Tags=v2Tags
-
-    if aw.Author then
-        local v2Author=ao("TextLabel",{
-            Name="Author",
-            Size=UDim2.new(0,0,1,0),
-            AutomaticSize=Enum.AutomaticSize.X,
-            BackgroundTransparency=1,
-            Text=aw.Author,
-            TextColor3=Color3.fromRGB(150,150,160),
-            TextSize=12,
-            Font=Enum.Font.GothamMedium,
-            TextXAlignment=Enum.TextXAlignment.Left,
-            LayoutOrder=0,
-            ZIndex=121,
-        })
-        v2Author.Parent=v2Tags
-        aw.UIElements.SidebarV2Author=v2Author
-    end
-
-    local function setIcon(btn,icon)
-        local data=an.Icon(icon)
-        if data then
-            btn.Image=data[1]
-            btn.ImageRectOffset=data[2] and data[2].ImageRectPosition or Vector2.zero
-            btn.ImageRectSize=data[2] and data[2].ImageRectSize or Vector2.zero
-        end
-    end
-
-    local function iconButton(parent,icon,size)
-        local btn=ao("ImageButton",{
-            Name=icon,
-            Size=UDim2.fromOffset(size,size),
-            BackgroundTransparency=1,
-            AutoButtonColor=false,
-            ImageColor3=Color3.fromRGB(235,235,235),
-            ZIndex=130,
-        })
-        setIcon(btn,icon)
-        btn.Parent=parent
-        return btn
-    end
-
-    local v2Search=iconButton(v2Header,"search",24)
-    local v2Palette=iconButton(aw.UIElements.MainBar,"palette",26)
-    local v2Collapse=iconButton(aw.UIElements.MainBar,"panel-left-close",26)
-
-    an.AddSignal(v2Search.MouseButton1Click,function()
-        local search=a.load'aj'
-        if search then
-            aw.CanResize=false
-            search.new(aw.TabModule,aw.UIElements.Main,function()
-                if aw.Resizable then aw.CanResize=true end
-            end)
-        end
-    end)
-
-    an.AddSignal(v2Palette.MouseButton1Click,function()
-        local names=av.WindUI:GetThemes()
-        if names and #names>0 then
-            local current=av.WindUI:GetCurrentTheme()
-            local index=1
-            for i,n in ipairs(names) do if n==current then index=i break end end
-            av.WindUI:SetTheme(names[(index%#names)+1])
-        end
-    end)
-
-    local function updateV2Layout()
-        local width=collapsed and COLLAPSED_WIDTH or aw.SideBarWidth
-        local headerH=collapsed and COLLAPSED_HEADER or EXPANDED_HEADER
-        v2Header.Size=UDim2.new(1,0,0,headerH)
-
-        aw.UIElements.SideBarContainer.Size=UDim2.new(0,width,1,0)
-        aw.UIElements.SideBarContainer.Position=UDim2.new(0,0,0,0)
-        aw.UIElements.MainBar.Size=UDim2.new(1,-(width+GAP),1,-GAP-PANEL_TOP)
-        aw.UIElements.MainBar.Position=UDim2.new(1,-GAP,1,-GAP)
-        aw.UIElements.SideBar.Position=UDim2.new(0,0,0,headerH)
-        aw.UIElements.SideBar.Size=UDim2.new(1,0,1,-headerH)
-        aw.UIElements.SideBarContainer.Content.Size=UDim2.new(1,0,1,-headerH-GAP/2)
-
-        v2Title.Visible=not collapsed
-        v2Tags.Visible=not collapsed
-        if collapsed then
-            v2Logo.Position=UDim2.new(0.5,-11,0,12)
-            v2Search.Position=UDim2.new(0.5,-12,0,48)
-        else
-            v2Logo.Position=UDim2.new(0,12,0,12)
-            v2Search.Position=UDim2.new(1,-36,0,20)
-        end
-        v2Palette.Position=UDim2.new(1,-72,0,PANEL_TOP+8)
-        v2Collapse.Position=UDim2.new(1,-38,0,PANEL_TOP+8)
-    end
-
-    aw.SidebarV2Toggle=function()
-        collapsed=not collapsed
-        aw.SidebarCollapsed=collapsed
-        updateV2Layout()
-        return collapsed
-    end
-
-    an.AddSignal(v2Collapse.MouseButton1Click,function()
-        aw.SidebarV2Toggle()
-    end)
-
-    updateV2Layout()
-end
-
 task.spawn(function()
 local iconSource=aw.IconImage or aw.Icon
 if iconSource then
 local B=ao("Frame",{
 Size=UDim2.new(0,22,0,22),
 BackgroundTransparency=1,
-Parent=aw.UIElements.SidebarV2Logo or aw.UIElements.Main.Main.Topbar.Left,
+Parent=aw.UIElements.Main.Main.Topbar.Left,
 })
 
 x=an.Image(
@@ -38825,12 +38783,10 @@ end
 function aw.SetTitle(B,C)
 aw.Title=C
 z.Text=C
-if aw.UIElements.SidebarV2Title then aw.UIElements.SidebarV2Title.Text=C end
 end
 
 function aw.SetAuthor(B,C)
 aw.Author=C
-if aw.UIElements.SidebarV2Author then aw.UIElements.SidebarV2Author.Text=C end
 if not v then
 v=createAuthor(aw.Author)
 end
@@ -39027,7 +38983,7 @@ end
 end
 
 if aw.OpenButtonMain and aw.IsOpenButtonEnabled then
-aw.OpenButtonMain:Visible(true)
+aw.OpenButtonMain:Visible(false)
 end
 
 
@@ -39165,7 +39121,7 @@ end
 
 aw.UIElements.Main.Visible=false
 
-if aw.OpenButtonMain and not aw.Destroyed and aw.IsOpenButtonEnabled then
+if aw.OpenButtonMain and not aw.Destroyed and not aw.IsPC and aw.IsOpenButtonEnabled then
 aw.OpenButtonMain:Visible(true)
 end
 end)
@@ -39216,7 +39172,6 @@ end
 end
 
 function aw.ToggleSidebar(F)
-if aw.SidebarV2Toggle then return aw.SidebarV2Toggle() end
 aw.SidebarCollapsed=not aw.SidebarCollapsed
 local width=aw.SidebarCollapsed and 0 or aw.SideBarWidth
 local contentHeight=aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
@@ -39224,7 +39179,7 @@ if aw.UIElements.SideBarContainer then
 ap(aw.UIElements.SideBarContainer,0.25,{Size=UDim2.new(0,width,1,contentHeight)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 if aw.UIElements.MainBar then
-ap(aw.UIElements.MainBar,0.25,{Size=UDim2.new(1,-width-aw.UIPadding*2,1,-aw.Topbar.Height-aw.UIPadding)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ap(aw.UIElements.MainBar,0.25,{Size=UDim2.new(1,-width,1,-aw.Topbar.Height)},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
 end
 return aw.SidebarCollapsed
 end
@@ -39697,7 +39652,7 @@ if aw.OpenButtonMain and aw.OpenButtonMain.Button then
 an.AddSignal(aw.OpenButtonMain.Button.TextButton.MouseButton1Click,function()
 
 
-if aw.Closed then aw:Open() else aw:Close() end
+aw:Open()
 end)
 end
 
@@ -40293,7 +40248,7 @@ if aw.UIElements.Main.Main.Topbar.Center.Visible==false then
 aw.UIElements.Main.Main.Topbar.Center.Visible=true
 end
 N.Window=aw
-return at:New(N,aw.SidebarV2 and aw.UIElements.SidebarV2Tags or aw.UIElements.Main.Main.Topbar.Center.Holder)
+return at:New(N,aw.UIElements.Main.Main.Topbar.Center.Holder)
 end
 
 local M=av.WindUI.GenerateGUID()
