@@ -1,5 +1,5 @@
 local WindUI = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/IsnowDev7/Nnd/6ba8754/WindUI.lua"
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/c3a3a7b4ef8c5dd2ed580ade3e8b8a62b81bc7b0/WindUI.lua"
 ))()
 
 local Window = WindUI:CreateWindow({
@@ -8,7 +8,6 @@ local Window = WindUI:CreateWindow({
     Author = "by you",
     Folder = "MyHub",
     Size = UDim2.fromOffset(580, 460),
-    SidebarV2 = true,
 })
 
 Window:EditOpenButton({
