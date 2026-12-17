@@ -35102,6 +35102,9 @@ local originalBackgroundTransparency=au.BackgroundTransparency
 local originalBackgroundColor=au.BackgroundColor3
 local originalAbsolutePosition=au.AbsolutePosition
 local originalAbsoluteSize=au.AbsoluteSize
+local guideWindow=am.Window.UIElements and am.Window.UIElements.Main
+local guideWindowPosition=Vector2.new(0,0)
+local originalGuideWindowPosition=Vector2.new(0,0)
 local detachPath
 local detachDrag
 local detachGuide=af("Frame",{
@@ -35161,10 +35164,25 @@ end
 local function updateOriginalMarker()
 if not au.Parent or not au:IsDescendantOf(game) then return end
 local scale=screenScale()
-originalAbsolutePosition=au.AbsolutePosition
-originalAbsoluteSize=au.AbsoluteSize
-detachGuide.Position=UDim2.fromOffset(originalAbsolutePosition.X/scale,(originalAbsolutePosition.Y+originalAbsoluteSize.Y-2)/scale)
-detachGuide.Size=UDim2.fromOffset(math.max(40,originalAbsoluteSize.X/scale),2)
+if guideWindow and guideWindow.Parent then
+ guideWindowPosition=guideWindow.AbsolutePosition
+ if originalGuideWindowPosition.X~=0 or originalGuideWindowPosition.Y~=0 then
+  local delta=guideWindowPosition-originalGuideWindowPosition
+  local moved=originalAbsolutePosition+delta
+  detachGuide.Position=UDim2.fromOffset(moved.X/scale,(moved.Y+originalAbsoluteSize.Y-2)/scale)
+ else
+  originalAbsolutePosition=au.AbsolutePosition
+  originalAbsoluteSize=au.AbsoluteSize
+  detachGuide.Position=UDim2.fromOffset(originalAbsolutePosition.X/scale,(originalAbsolutePosition.Y+originalAbsoluteSize.Y-2)/scale)
+ end
+ detachGuide.Size=UDim2.fromOffset(math.max(40,originalAbsoluteSize.X/scale),2)
+ detachGuide.Visible=detached and guideWindow.Visible
+else
+ originalAbsolutePosition=au.AbsolutePosition
+ originalAbsoluteSize=au.AbsoluteSize
+ detachGuide.Position=UDim2.fromOffset(originalAbsolutePosition.X/scale,(originalAbsolutePosition.Y+originalAbsoluteSize.Y-2)/scale)
+ detachGuide.Size=UDim2.fromOffset(math.max(40,originalAbsoluteSize.X/scale),2)
+end
 end
 local function fadeGuide(show)
 if not show then
@@ -35200,6 +35218,7 @@ local function setDetached(value)
 detached=value==true
 if detached then
 updateOriginalMarker()
+if guideWindow then originalGuideWindowPosition=guideWindow.AbsolutePosition end
 local scale=screenScale()
 local currentPosition=au.AbsolutePosition
 local currentSize=au.AbsoluteSize
@@ -35272,11 +35291,20 @@ end
 end)
 end
 aa.AddSignal(detachButton.MouseButton1Click,function() setDetached(not detached) end)
+if guideWindow then
+guideWindow:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+if detached then updateOriginalMarker() end
+end)
+guideWindow:GetPropertyChangedSignal("Visible"):Connect(function()
+if detached then updateOriginalMarker() end
+end)
+end
 
 -- Measure the complete section stack instead of relying on nested
 -- AutomaticSize propagation. This includes paragraphs, whose wrapped text
 -- can change AbsoluteContentSize after the section is created.
 local function SyncSectionFrame()
+if detached then return end
 if not au.Parent or not au.Outline or not au.Outline.Parent then
 return
 end
@@ -35404,6 +35432,7 @@ end
 end
 
 aa.AddSignal(au.Outline.Top.MouseButton1Click,function()
+if detached then return end
 if an.Expandable then
 if an.Opened then
 an:Close()
