@@ -37963,7 +37963,9 @@ BlurBackground=av.BlurBackground or false,
 BlurBackgroundSize=av.BlurBackgroundSize or 18,
 NewElements=av.NewElements or false,
 IgnoreAlerts=av.IgnoreAlerts or false,
-HidePanelBackground=av.HidePanelBackground or false,
+-- Keep the active tab content free of the opaque rectangular panel backing.
+-- Set HidePanelBackground=false explicitly to restore that backing layer.
+HidePanelBackground=av.HidePanelBackground==nil and true or av.HidePanelBackground,
 AutoScale=av.AutoScale~=false,
 OpenButton=av.OpenButton,
 DragFrameSize=160,
