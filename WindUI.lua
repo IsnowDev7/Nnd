@@ -34852,8 +34852,8 @@ DescFontWeight=am.DescFontWeight or Enum.FontWeight.Medium,
 TextTransparency=am.TextTransparency or 0.05,
 DescTextTransparency=am.DescTextTransparency or 0.4,
 Opened=am.Opened or false,
--- Detachable sections are permanent by design; no section options are required.
-Detachable=true,
+	-- Sections stay attached to the window; the detach control is disabled.
+	Detachable=false,
 DetachIcon="square-arrow-up-right",
 DetachPosition="TopRight",
 DetachDraggable=true,
@@ -38070,7 +38070,7 @@ end
 	ClipsDescendants=true,
 	Active=true,
 	},{
-	an.NewRoundFrame(aw.UICorner+4,"Squircle",{
+	an.NewRoundFrame(aw.UICorner+6,"Squircle",{
 	Size=UDim2.new(1,0,1,0),
 	ThemeTag={
 	ImageColor3="PanelBackground",
@@ -38082,12 +38082,12 @@ end
 	Name="Background",
 	Visible=not aw.HidePanelBackground,
 	}),
-	an.NewRoundFrame(aw.UICorner+4,"SquircleOutline",{
+	an.NewRoundFrame(aw.UICorner+6,"SquircleOutline",{
 	Size=UDim2.new(1,2,1,2),
 	Position=UDim2.new(0.5,0,0.5,0),
 	AnchorPoint=Vector2.new(0.5,0.5),
-	ImageColor3=Color3.fromRGB(142,142,152),
-	ImageTransparency=0.06,
+	ImageColor3=Color3.fromRGB(168,168,178),
+	ImageTransparency=0,
 	ZIndex=4,
 	Name="PanelOutline",
 	Visible=not aw.HidePanelBackground,
