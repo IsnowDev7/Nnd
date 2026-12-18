@@ -38062,27 +38062,39 @@ av.WindUI
 )
 end
 
-aw.UIElements.MainBar=ao("Frame",{
-Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X,1,-aw.Topbar.Height),
-Position=UDim2.new(1,0,1,0),
-AnchorPoint=Vector2.new(1,1),
-BackgroundTransparency=1,
-ClipsDescendants=true,
-Active=true,
-},{
-an.NewRoundFrame(aw.UICorner-(aw.UIPadding/2),"Squircle",{
-Size=UDim2.new(1,0,1,0),
-ThemeTag={
-ImageColor3="PanelBackground",
-ImageTransparency="PanelBackgroundTransparency",
-},
+	aw.UIElements.MainBar=ao("Frame",{
+	Size=UDim2.new(1,-aw.UIElements.SideBarContainer.AbsoluteSize.X,1,-aw.Topbar.Height),
+	Position=UDim2.new(1,0,1,0),
+	AnchorPoint=Vector2.new(1,1),
+	BackgroundTransparency=1,
+	ClipsDescendants=true,
+	Active=true,
+	},{
+	an.NewRoundFrame(aw.UICorner-(aw.UIPadding/2),"SquircleGlass",{
+	Size=UDim2.new(1,0,1,0),
+	ThemeTag={
+	ImageColor3="PanelBackground",
+	ImageTransparency="PanelBackgroundTransparency",
+	},
 
 
-ZIndex=3,
-Name="Background",
-Visible=not aw.HidePanelBackground,
-}),
-ao("UIPadding",{
+	ZIndex=3,
+	Name="Background",
+	Visible=not aw.HidePanelBackground,
+	}),
+	an.NewRoundFrame(aw.UICorner-(aw.UIPadding/2),"SquircleOutline",{
+	Size=UDim2.new(1,2,1,2),
+	Position=UDim2.new(0.5,0,0.5,0),
+	AnchorPoint=Vector2.new(0.5,0.5),
+	ImageTransparency=0.42,
+	ThemeTag={
+	ImageColor3="Outline",
+	},
+	ZIndex=4,
+	Name="PanelOutline",
+	Visible=not aw.HidePanelBackground,
+	}),
+	 ao("UIPadding",{
 
 PaddingLeft=UDim.new(0,aw.UIPadding/2),
 PaddingRight=UDim.new(0,aw.UIPadding/2),
