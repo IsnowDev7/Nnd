@@ -36408,6 +36408,30 @@ Window=ap
 WindUI=aq
 ao.ToolTipParent=ar
 ao.TabHighlight=as
+local highlightParent=Window.UIElements.SideBarContainer
+ao.TabHighlight=ak.NewRoundFrame(Window.UICorner-2,"SquircleGlass",{
+Parent=highlightParent,
+Size=UDim2.fromOffset(0,0),
+Position=UDim2.fromOffset(0,0),
+ImageTransparency=0.34,
+ThemeTag={
+ImageColor3="TabBackgroundActive",
+},
+Visible=false,
+ZIndex=0,
+Name="LiquidTabHighlight",
+},{
+ak.NewRoundFrame(Window.UICorner,"SquircleOutline",{
+Size=UDim2.new(1,2,1,2),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+ThemeTag={
+ImageColor3="TabBorder",
+},
+ImageTransparency=0.2,
+Name="Outline",
+}),
+})
 return ao
 end
 
@@ -36854,6 +36878,9 @@ end
 
 ak.AddSignal(ar.UIElements.Main.MouseEnter,function()
 if not ar.Locked then
+if tabDragging and ao.MoveTabHighlight then
+ao.MoveTabHighlight(ar)
+end
 ak.SetThemeTag(ar.UIElements.Main.Frame,{
 ImageTransparency="TabBackgroundHoverTransparency",
 ImageColor3="TabBackgroundHover",
@@ -37045,6 +37072,22 @@ function ao.SelectTab(ap,aq)
 if not ao.Tabs[aq].Locked then
 ao.SelectedTab=aq
 
+local function moveHighlight(tab)
+if not ao.TabHighlight or not tab or not tab.UIElements.Main then
+return
+end
+local target=tab.UIElements.Main
+local parent=ao.TabHighlight.Parent
+local targetPosition=target.AbsolutePosition-parent.AbsolutePosition
+local targetSize=target.AbsoluteSize
+ao.TabHighlight.Visible=true
+ak.Tween(ao.TabHighlight,0.2,{
+Position=UDim2.fromOffset(targetPosition.X,targetPosition.Y),
+Size=UDim2.fromOffset(targetSize.X,targetSize.Y),
+},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+end
+ao.MoveTabHighlight=moveHighlight
+
 for ar,as in next,ao.Tabs do
 if not as.Locked then
 ak.SetThemeTag(as.UIElements.Main,{
@@ -37052,7 +37095,7 @@ ImageTransparency="TabBorderTransparency",
 },0.15)
 if as.Border then
 ak.SetThemeTag(as.UIElements.Main.Outline,{
-ImageTransparency="TabBorderTransparency",
+ImageTransparency=1,
 },0.15)
 end
 ak.SetThemeTag(as.UIElements.Main.Frame.TextLabel,{
@@ -37067,12 +37110,12 @@ as.Selected=false
 end
 end
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Main,{
-ImageColor3="TabBackgroundActive",
-ImageTransparency="TabBackgroundActiveTransparency",
+ImageColor3="TabBackground",
+	ImageTransparency=1,
 },0.15)
 if ao.Tabs[aq].Border then
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Main.Outline,{
-ImageTransparency="TabBorderTransparencyActive",
+ImageTransparency=1,
 },0.15)
 end
 ak.SetThemeTag(ao.Tabs[aq].UIElements.Main.Frame.TextLabel,{
@@ -37084,6 +37127,10 @@ ImageTransparency="TabIconTransparencyActive",
 },0.15)
 end
 ao.Tabs[aq].Selected=true
+
+task.defer(function()
+moveHighlight(ao.Tabs[aq])
+end)
 
 task.spawn(function()
 for ar,as in next,ao.Containers do
@@ -41174,13 +41221,13 @@ Icon=Color3.fromHex"#8EE5FF",
 Toggle=Color3.fromHex"#42D6B5",
 Slider=Color3.fromHex"#70D7FF",
 Checkbox=Color3.fromHex"#70D7FF",
-PanelBackground=Color3.fromHex"#252D36",
-PanelBackgroundTransparency=0.08,
+PanelBackground=Color3.fromHex"#5B6672",
+PanelBackgroundTransparency=0.72,
 PanelOutline=Color3.fromHex"#8EA7B8",
-TopbarBackground=Color3.fromHex"#1C252E",
-TopbarBackgroundTransparency=0.16,
-SidebarBackground=Color3.fromHex"#1C252E",
-SidebarBackgroundTransparency=0.2,
+TopbarBackground=Color3.fromHex"#303A45",
+TopbarBackgroundTransparency=0.62,
+SidebarBackground=Color3.fromHex"#303A45",
+SidebarBackgroundTransparency=0.68,
 ElementBackground=Color3.fromHex"#303A45",
 ElementBackgroundTransparency=0.04,
 })
