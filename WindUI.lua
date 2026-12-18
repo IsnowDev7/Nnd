@@ -25069,6 +25069,9 @@ return z
 end
 
 function p.SetTheme(r)
+if typeof(r)~="table"or not r.Name then
+return false
+end
 local u=p.Theme
 p.Theme=r
 p.UpdateTheme(nil,false,true,0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
@@ -25076,6 +25079,7 @@ p.UpdateTheme(nil,false,true,0.35,Enum.EasingStyle.Quint,Enum.EasingDirection.Ou
 for v,x in next,p.ThemeChangeCallbacks do
 p.SafeCallback(x,r,u)
 end
+return true
 end
 
 function p.AddFontObject(r)
@@ -28295,6 +28299,7 @@ Checkbox=Color3.fromHex"#0091FF",
 
 PanelBackground=Color3.fromHex"#FFFFFF",
 PanelBackgroundTransparency=0.95,
+PanelOutline=Color3.fromHex"#777C86",
 
 SliderIcon=Color3.fromHex"#908F95",
 Primary=Color3.fromHex"#0091FF",
@@ -28331,8 +28336,9 @@ TabBackgroundHoverTransparency=0,
 TabBackgroundActive=Color3.fromHex"#efefef",
 TabBackgroundActiveTransparency=0,
 
-PanelBackground=Color3.fromHex"#efefef",
+PanelBackground=Color3.fromHex"#d7d9de",
 PanelBackgroundTransparency=0,
+PanelOutline=Color3.fromHex"#9298a3",
 
 LabelBackground=Color3.fromHex"#efefef",
 LabelBackgroundTransparency=0,
@@ -29057,9 +29063,13 @@ return ah
 end
 
 ab:OnThemeChange(function(am,an)
-aj.TextColor3=ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme))
-ai.ImageLabel.ImageColor3=
-ab.GetTextColorForHSB(ab.GetThemeProperty(ah.Color,ab.Theme))
+local ao=ab.GetThemeProperty(ah.Color,ab.Theme)
+if ao then
+aj.TextColor3=ab.GetTextColorForHSB(ao)
+if ai then
+ai.ImageLabel.ImageColor3=ab.GetTextColorForHSB(ao)
+end
+end
 end)
 
 return ah
@@ -38086,7 +38096,9 @@ end
 	Size=UDim2.new(1,-2,1,-2),
 	Position=UDim2.new(0.5,0,0.5,0),
 	AnchorPoint=Vector2.new(0.5,0.5),
-	ImageColor3=Color3.fromRGB(168,168,178),
+	ThemeTag={
+	ImageColor3="PanelOutline",
+	},
 	ImageTransparency=0,
 	ZIndex=4,
 	Name="PanelOutline",
@@ -41054,6 +41066,25 @@ Slider=Color3.fromHex("#06b6d4"),
 Checkbox=Color3.fromHex("#06b6d4"),
 ElementBackground=Color3.fromHex("#0c3148"),
 ElementBackgroundTransparency=0,
+})
+
+registerTheme({
+Name="Liquid",
+Accent=Color3.fromHex"#70D7FF",
+Dialog=Color3.fromHex"#17212B",
+Text=Color3.fromHex"#F4FAFF",
+Placeholder=Color3.fromHex"#9DB2C2",
+Background=Color3.fromHex"#0B1118",
+Button=Color3.fromHex"#2B8DB5",
+Icon=Color3.fromHex"#8EE5FF",
+Toggle=Color3.fromHex"#42D6B5",
+Slider=Color3.fromHex"#70D7FF",
+Checkbox=Color3.fromHex"#70D7FF",
+PanelBackground=Color3.fromHex"#252D36",
+PanelBackgroundTransparency=0.08,
+PanelOutline=Color3.fromHex"#8EA7B8",
+ElementBackground=Color3.fromHex"#303A45",
+ElementBackgroundTransparency=0.04,
 })
 
 as.Themes=aa.Themes
