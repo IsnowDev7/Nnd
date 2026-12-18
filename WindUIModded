@@ -35014,10 +35014,11 @@ Parent=am.Parent,
 -- propagation can stop at paragraph rows, leaving the glass outline short.
 AutomaticSize="None",
 ThemeTag={
-ImageTransparency=an.Box and"SectionBoxBackgroundTransparency"or nil,
+-- Do not render the opaque rectangular backing behind glass sections.
+ImageTransparency=1,
 ImageColor3="SectionBoxBackground",
 },
-ImageTransparency=not an.Box and 1 or nil,
+ImageTransparency=1,
 },{
 af("UIGradient",{
 Rotation=90,
