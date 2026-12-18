@@ -24825,8 +24825,7 @@ SectionBoxTransparency=0.95,
 SectionBoxBorder="White",
 SectionBoxBorderTransparency=0.42,
 SectionBoxBackground="Text",
--- Keep section glass transparent; the outline supplies the visible card edge.
-SectionBoxBackgroundTransparency=1,
+SectionBoxBackgroundTransparency=0.90,
 
 SearchBarBorder="White",
 SearchBarBorderTransparency=0.75,
