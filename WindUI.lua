@@ -38082,6 +38082,18 @@ end
 	Name="Background",
 	Visible=not aw.HidePanelBackground,
 	}),
+	an.NewRoundFrame(aw.UICorner-(aw.UIPadding/2),"SquircleOutline",{
+	Size=UDim2.new(1,2,1,2),
+	Position=UDim2.new(0.5,0,0.5,0),
+	AnchorPoint=Vector2.new(0.5,0.5),
+	ImageTransparency=0.18,
+	ThemeTag={
+	ImageColor3="Outline",
+	},
+	ZIndex=4,
+	Name="PanelOutline",
+	Visible=not aw.HidePanelBackground,
+	}),
 	 ao("UIPadding",{
 
 PaddingLeft=UDim.new(0,aw.UIPadding/2),
