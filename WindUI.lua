@@ -26119,9 +26119,9 @@ ImageColor3="Notification2",
 ImageTransparency="Notification2Transparency",
 },
 }),
-b.NewRoundFrame(math.max(1,f.UICorner-1),"SquircleOutline",{
-Size=UDim2.new(1,0,1,0),
-ImageTransparency=0.78,
+	b.NewRoundFrame(f.UICorner+1,"SquircleOutline",{
+	Size=UDim2.new(1,0,1,0),
+	ImageTransparency=0.24,
 ZIndex=5,
 ThemeTag={
 ImageColor3="NotificationBorder",
@@ -38083,7 +38083,7 @@ end
 	Visible=not aw.HidePanelBackground,
 	}),
 	an.NewRoundFrame(aw.UICorner+6,"SquircleOutline",{
-	Size=UDim2.new(1,2,1,2),
+	Size=UDim2.new(1,-2,1,-2),
 	Position=UDim2.new(0.5,0,0.5,0),
 	AnchorPoint=Vector2.new(0.5,0.5),
 	ImageColor3=Color3.fromRGB(168,168,178),
