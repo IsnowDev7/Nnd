@@ -28300,6 +28300,10 @@ Checkbox=Color3.fromHex"#0091FF",
 PanelBackground=Color3.fromHex"#FFFFFF",
 PanelBackgroundTransparency=0.95,
 PanelOutline=Color3.fromHex"#777C86",
+TopbarBackground=Color3.fromHex"#252930",
+TopbarBackgroundTransparency=0.12,
+SidebarBackground=Color3.fromHex"#252930",
+SidebarBackgroundTransparency=0.18,
 
 SliderIcon=Color3.fromHex"#908F95",
 Primary=Color3.fromHex"#0091FF",
@@ -28336,9 +28340,13 @@ TabBackgroundHoverTransparency=0,
 TabBackgroundActive=Color3.fromHex"#efefef",
 TabBackgroundActiveTransparency=0,
 
-PanelBackground=Color3.fromHex"#d7d9de",
-PanelBackgroundTransparency=0,
+PanelBackground=Color3.fromHex"#4d535d",
+PanelBackgroundTransparency=0.86,
 PanelOutline=Color3.fromHex"#9298a3",
+TopbarBackground=Color3.fromHex"#4d535d",
+TopbarBackgroundTransparency=0.86,
+SidebarBackground=Color3.fromHex"#4d535d",
+SidebarBackgroundTransparency=0.9,
 
 LabelBackground=Color3.fromHex"#efefef",
 LabelBackgroundTransparency=0,
@@ -36371,7 +36379,7 @@ end)
 
 local af=game:GetService"Players"
 
-aa(game:GetService"UserInputService")
+local inputService=aa(game:GetService"UserInputService")
 local ai=af.LocalPlayer:GetMouse()
 
 local ak=a.load'j'
@@ -36455,7 +36463,7 @@ ar.Index=as
 
 ar.UIElements.Main=ak.NewRoundFrame(ar.UICorner,"Squircle",{
 BackgroundTransparency=1,
-Size=UDim2.new(1,-7,0,0),
+Size=UDim2.new(1,ar.IconOnly and-3 or-7,0,0),
 AutomaticSize="Y",
 Parent=ap.Parent,
 ThemeTag={
@@ -36464,7 +36472,7 @@ ImageColor3="TabBackground",
 ImageTransparency=1,
 },{
 ak.NewRoundFrame(math.max(1,ar.UICorner-1),"SquircleOutline",{
-Size=UDim2.new(1,1,1,1),
+Size=UDim2.new(1,ar.IconOnly and 2 or 1,1,1),
 ThemeTag={
 ImageColor3="TabBorder",
 },
@@ -36718,8 +36726,89 @@ ao.Tabs[as]=ar
 
 ar.ContainerFrame=ar.UIElements.ContainerFrameCanvas
 
+local tabDragging=false
+local tabDragMoved=false
+local tabDragInput=nil
+local tabDragStart=nil
+local tabChangedConnection
+local tabEndedConnection
+
+local function stopTabDrag(input)
+if not tabDragging or (input and input~=tabDragInput) then
+return
+end
+
+local position=input and input.Position or tabDragStart
+local target
+for index,other in next,ao.Tabs do
+if not other.Locked and other.UIElements.Main.Visible then
+local main=other.UIElements.Main
+local topLeft=main.AbsolutePosition
+local size=main.AbsoluteSize
+if position.X>=topLeft.X and position.X<=topLeft.X+size.X
+and position.Y>=topLeft.Y and position.Y<=topLeft.Y+size.Y then
+target=index
+break
+end
+end
+end
+
+tabDragging=false
+tabDragInput=nil
+tabDragStart=nil
+if tabChangedConnection then
+tabChangedConnection:Disconnect()
+tabChangedConnection=nil
+end
+if tabEndedConnection then
+tabEndedConnection:Disconnect()
+tabEndedConnection=nil
+end
+
+if tabDragMoved then
+ao.SuppressTabClick=true
+if target and target~=ar.Index then
+ao:SelectTab(target)
+end
+task.delay(0.12,function()
+ao.SuppressTabClick=false
+end)
+end
+tabDragMoved=false
+end
+
+ak.AddSignal(ar.UIElements.Main.InputBegan,function(input)
+if input.UserInputType~=Enum.UserInputType.MouseButton1
+and input.UserInputType~=Enum.UserInputType.Touch then
+return
+end
+
+tabDragging=true
+tabDragMoved=false
+tabDragInput=input
+tabDragStart=input.Position
+
+tabChangedConnection=inputService.InputChanged:Connect(function(changed)
+if not tabDragging
+or(changed.UserInputType~=Enum.UserInputType.MouseMovement
+and changed.UserInputType~=Enum.UserInputType.Touch)then
+return
+end
+local delta=changed.Position-tabDragStart
+if math.abs(delta.X)>6 or math.abs(delta.Y)>6 then
+tabDragMoved=true
+end
+end)
+
+tabEndedConnection=inputService.InputEnded:Connect(function(ended)
+if ended==tabDragInput then
+stopTabDrag(ended)
+end
+end)
+end)
+
 ak.AddSignal(ar.UIElements.Main.MouseButton1Click,function()
-if not ar.Locked then
+if not ar.Locked and not ao.SuppressTabClick and not tabDragMoved then
 ao:SelectTab(as)
 end
 end)
@@ -38049,7 +38138,10 @@ aw.SideBarWidth,
 aw.User.Enabled and-aw.Topbar.Height-42-(aw.UIPadding*2)or-aw.Topbar.Height
 ),
 Position=UDim2.new(0,0,0,aw.Topbar.Height),
-BackgroundTransparency=1,
+ThemeTag={
+BackgroundColor3="SidebarBackground",
+BackgroundTransparency="SidebarBackgroundTransparency",
+},
 Visible=true,
 },{
 ao("Frame",{
@@ -38594,8 +38686,10 @@ f,
 h,
 ao("Frame",{
 Size=UDim2.new(1,0,0,aw.Topbar.Height),
-BackgroundTransparency=1,
-BackgroundColor3=Color3.fromRGB(50,50,50),
+ThemeTag={
+BackgroundColor3="TopbarBackground",
+BackgroundTransparency="TopbarBackgroundTransparency",
+},
 Name="Topbar",
 },{
 g,
@@ -41083,6 +41177,10 @@ Checkbox=Color3.fromHex"#70D7FF",
 PanelBackground=Color3.fromHex"#252D36",
 PanelBackgroundTransparency=0.08,
 PanelOutline=Color3.fromHex"#8EA7B8",
+TopbarBackground=Color3.fromHex"#1C252E",
+TopbarBackgroundTransparency=0.16,
+SidebarBackground=Color3.fromHex"#1C252E",
+SidebarBackgroundTransparency=0.2,
 ElementBackground=Color3.fromHex"#303A45",
 ElementBackgroundTransparency=0.04,
 })
