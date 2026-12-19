@@ -1,10 +1,40 @@
 -- KeyWind
 -- WindUI key-system window using the official WindUI window and elements.
 
-local WINDUI_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/d5bec1d/WindUIModded"
+local WINDUI_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/aedc9d0889020ffbe721b54b04a1cc407192981d/WindUIModded"
 local GET_KEY_URL = "https://discord.gg/your-invite"
 
-local WindUI = loadstring(game:HttpGet(WINDUI_URL))()
+local function loadWindUI()
+    local okHttp, source = pcall(function()
+        return game:HttpGet(WINDUI_URL)
+    end)
+
+    if not okHttp or type(source) ~= "string" or #source < 1000 then
+        return nil, "WindUI download failed"
+    end
+
+    local chunk, compileError = loadstring(source, "=WindUIModded")
+    if not chunk then
+        return nil, compileError
+    end
+
+    local okLibrary, library = pcall(chunk)
+    if not okLibrary or type(library) ~= "table" then
+        return nil, tostring(library)
+    end
+
+    if type(library.CreateWindow) ~= "function" then
+        return nil, "WindUI.CreateWindow is unavailable"
+    end
+
+    return library
+end
+
+local WindUI, loadError = loadWindUI()
+if not WindUI then
+    warn("[KeyWind] " .. tostring(loadError))
+    return
+end
 
 local Window = WindUI:CreateWindow({
     Title = "Premium Authentication",
