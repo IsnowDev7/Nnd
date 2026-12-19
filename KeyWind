@@ -1,147 +1,357 @@
 -- KeyWind
--- WindUI key-system window using the official WindUI window and elements.
+-- Standalone WindUI-style key system panel.
+-- This file creates the window directly and does not call WindUI:CreateWindow.
 
-local WINDUI_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/aedc9d0889020ffbe721b54b04a1cc407192981d/WindUIModded"
+local cloneref = cloneref or function(instance)
+    return instance
+end
+
+local Players = cloneref(game:GetService("Players"))
+local CoreGui = cloneref(game:GetService("CoreGui"))
+local TweenService = cloneref(game:GetService("TweenService"))
+local UserInputService = cloneref(game:GetService("UserInputService"))
+
+local LocalPlayer = Players.LocalPlayer
 local GET_KEY_URL = "https://discord.gg/your-invite"
+local GUI_NAME = "KeyWind"
 
-local function loadWindUI()
-    local okHttp, source = pcall(function()
-        return game:HttpGet(WINDUI_URL)
-    end)
-
-    if not okHttp or type(source) ~= "string" or #source < 1000 then
-        return nil, "WindUI download failed"
+local function new(className, properties, parent)
+    local object = Instance.new(className)
+    for property, value in next, properties do
+        object[property] = value
     end
-
-    local chunk, compileError = loadstring(source, "=WindUIModded")
-    if not chunk then
-        return nil, compileError
-    end
-
-    local okLibrary, library = pcall(chunk)
-    if not okLibrary or type(library) ~= "table" then
-        return nil, tostring(library)
-    end
-
-    if type(library.CreateWindow) ~= "function" then
-        return nil, "WindUI.CreateWindow is unavailable"
-    end
-
-    return library
+    object.Parent = parent
+    return object
 end
 
-local WindUI, loadError = loadWindUI()
-if not WindUI then
-    warn("[KeyWind] " .. tostring(loadError))
-    return
+local function corner(parent, radius)
+    return new("UICorner", {
+        CornerRadius = UDim.new(0, radius),
+    }, parent)
 end
 
-local Window = WindUI:CreateWindow({
-    Title = "Premium Authentication",
-    Icon = "key-round",
-    Author = "IsnowDev7",
-    Folder = "KeyWind",
-    Size = UDim2.fromOffset(680, 430),
-    MinSize = Vector2.new(560, 360),
-    MaxSize = Vector2.new(820, 520),
-    NewElements = true,
-    BlurBackground = true,
-    BlurBackgroundSize = 18,
-    Resizable = false,
-    HideSearchBar = true,
-    ScrollBarEnabled = false,
-    AutoScale = true,
-})
+local function stroke(parent, color, transparency, thickness)
+    return new("UIStroke", {
+        Color = color,
+        Transparency = transparency or 0,
+        Thickness = thickness or 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    }, parent)
+end
 
-local KeyTab = Window:Tab({
-    Title = "Key System",
-    Icon = "key-round",
-})
+local function tween(object, duration, properties)
+    return TweenService:Create(
+        object,
+        TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+        properties
+    )
+end
 
-local KeyLayout = KeyTab:Section({
-    Title = "",
-    Box = false,
-    BoxBorder = false,
-    Opened = true,
-})
+local old = CoreGui:FindFirstChild(GUI_NAME)
+if old then
+    old:Destroy()
+end
 
-local Content = KeyLayout:HStack({
-    AutoSpace = true,
-})
+local screen = new("ScreenGui", {
+    Name = GUI_NAME,
+    IgnoreGuiInset = true,
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, CoreGui)
 
-Content:Paragraph({
-    Title = "ANIME PIXEL LEGENDS",
-    Desc = "PREMIUM",
-    Thumbnail = "rbxassetid://112882057182762",
-    ThumbnailSize = 245,
-    Color = "Blue",
-})
+local overlay = new("Frame", {
+    Name = "Overlay",
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    Size = UDim2.fromScale(1, 1),
+}, screen)
 
-local Form = Content:VStack({})
+local window = new("Frame", {
+    Name = "Window",
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    BackgroundColor3 = Color3.fromRGB(18, 18, 24),
+    BackgroundTransparency = 0.04,
+    BorderSizePixel = 0,
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(680, 420),
+}, overlay)
+corner(window, 18)
+stroke(window, Color3.fromRGB(95, 88, 135), 0.35, 1)
 
-Form:Paragraph({
-    Title = "Premium Authentication",
-    Desc = "Enter your key below to continue.",
-    Image = "shield-check",
-    ImageSize = 30,
-})
+local scale = new("UIScale", {
+    Scale = 1,
+}, window)
 
-local enteredKey = ""
+local function updateScale()
+    local camera = workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+    scale.Scale = math.clamp(math.min(viewport.X / 760, viewport.Y / 500), 0.72, 1)
+end
+updateScale()
 
-Form:Input({
-    Title = "Access Key",
-    Desc = "Paste your premium key.",
-    Placeholder = "Enter your key...",
+local left = new("Frame", {
+    Name = "ImagePanel",
+    BackgroundColor3 = Color3.fromRGB(30, 25, 53),
+    BorderSizePixel = 0,
+    Position = UDim2.fromOffset(10, 10),
+    Size = UDim2.new(0, 245, 1, -20),
+}, window)
+corner(left, 14)
+
+local image = new("ImageLabel", {
+    Name = "Image",
+    BackgroundTransparency = 1,
+    Image = "rbxassetid://112882057182762",
+    ImageColor3 = Color3.fromRGB(255, 255, 255),
+    ImageTransparency = 0.05,
+    Position = UDim2.fromOffset(10, 10),
+    Size = UDim2.new(1, -20, 1, -20),
+    ScaleType = Enum.ScaleType.Crop,
+}, left)
+corner(image, 11)
+
+local imageShade = new("Frame", {
+    Name = "ImageShade",
+    BackgroundColor3 = Color3.fromRGB(10, 8, 20),
+    BackgroundTransparency = 0.48,
+    BorderSizePixel = 0,
+    Size = UDim2.fromScale(1, 1),
+}, left)
+corner(imageShade, 11)
+
+local imageTitle = new("TextLabel", {
+    BackgroundTransparency = 1,
+    Font = Enum.Font.GothamBold,
+    Position = UDim2.new(0, 20, 0.5, -32),
+    Size = UDim2.new(1, -40, 0, 28),
+    Text = "ANIME PIXEL LEGENDS",
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextSize = 17,
+    TextXAlignment = Enum.TextXAlignment.Center,
+}, left)
+
+local imageSubtitle = new("TextLabel", {
+    BackgroundTransparency = 1,
+    Font = Enum.Font.GothamMedium,
+    Position = UDim2.new(0, 20, 0.5, 2),
+    Size = UDim2.new(1, -40, 0, 22),
+    Text = "PREMIUM ACCESS",
+    TextColor3 = Color3.fromRGB(205, 193, 255),
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Center,
+}, left)
+
+local right = new("Frame", {
+    Name = "KeyPanel",
+    BackgroundTransparency = 1,
+    Position = UDim2.fromOffset(280, 30),
+    Size = UDim2.new(1, -305, 1, -60),
+}, window)
+
+local close = new("TextButton", {
+    AutoButtonColor = false,
+    BackgroundColor3 = Color3.fromRGB(42, 39, 54),
+    BackgroundTransparency = 0.2,
+    BorderSizePixel = 0,
+    Position = UDim2.new(1, -30, 0, -15),
+    Size = UDim2.fromOffset(30, 30),
+    Text = "×",
+    TextColor3 = Color3.fromRGB(210, 205, 225),
+    TextSize = 22,
+    Font = Enum.Font.GothamMedium,
+}, right)
+corner(close, 15)
+
+local title = new("TextLabel", {
+    BackgroundTransparency = 1,
+    Font = Enum.Font.GothamBold,
+    Position = UDim2.fromOffset(0, 30),
+    Size = UDim2.new(1, -10, 0, 34),
+    Text = "Premium Authentication",
+    TextColor3 = Color3.fromRGB(245, 243, 255),
+    TextSize = 24,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, right)
+
+local subtitle = new("TextLabel", {
+    BackgroundTransparency = 1,
+    Font = Enum.Font.Gotham,
+    Position = UDim2.fromOffset(0, 70),
+    Size = UDim2.new(1, -10, 0, 42),
+    Text = "Enter your access key to continue to Anime Pixel Legends Premium.",
+    TextColor3 = Color3.fromRGB(157, 151, 177),
+    TextSize = 13,
+    TextWrapped = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, right)
+
+local keyLabel = new("TextLabel", {
+    BackgroundTransparency = 1,
+    Font = Enum.Font.GothamMedium,
+    Position = UDim2.fromOffset(0, 135),
+    Size = UDim2.new(1, -10, 0, 22),
+    Text = "Access Key",
+    TextColor3 = Color3.fromRGB(224, 220, 240),
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, right)
+
+local inputFrame = new("Frame", {
+    BackgroundColor3 = Color3.fromRGB(29, 27, 38),
+    BorderSizePixel = 0,
+    Position = UDim2.fromOffset(0, 163),
+    Size = UDim2.new(1, -10, 0, 46),
+}, right)
+corner(inputFrame, 10)
+stroke(inputFrame, Color3.fromRGB(83, 77, 111), 0.25, 1)
+
+local input = new("TextBox", {
+    BackgroundTransparency = 1,
     ClearTextOnFocus = false,
-    Callback = function(value)
-        enteredKey = tostring(value or "")
-    end,
-})
+    Font = Enum.Font.Gotham,
+    PlaceholderColor3 = Color3.fromRGB(120, 115, 137),
+    PlaceholderText = "Enter your key...",
+    Position = UDim2.fromOffset(14, 0),
+    Size = UDim2.new(1, -28, 1, 0),
+    Text = "",
+    TextColor3 = Color3.fromRGB(242, 239, 255),
+    TextSize = 14,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, inputFrame)
 
-local Actions = Form:HStack({
-    AutoSpace = true,
-})
+local getKey = new("TextButton", {
+    AutoButtonColor = false,
+    BackgroundColor3 = Color3.fromRGB(42, 39, 54),
+    BorderSizePixel = 0,
+    Font = Enum.Font.GothamMedium,
+    Position = UDim2.fromOffset(0, 230),
+    Size = UDim2.new(0.48, -5, 0, 44),
+    Text = "↗  Get Key",
+    TextColor3 = Color3.fromRGB(235, 231, 250),
+    TextSize = 14,
+}, right)
+corner(getKey, 10)
+stroke(getKey, Color3.fromRGB(102, 95, 135), 0.2, 1)
 
-Actions:Button({
-    Title = "Get Key",
-    Icon = "external-link",
-    Variant = "Secondary",
-    Callback = function()
-        if typeof(setclipboard) == "function" then
-            pcall(setclipboard, GET_KEY_URL)
+local proceed = new("TextButton", {
+    AutoButtonColor = false,
+    BackgroundColor3 = Color3.fromRGB(126, 101, 224),
+    BorderSizePixel = 0,
+    Font = Enum.Font.GothamBold,
+    Position = UDim2.new(0.52, 0, 0, 230),
+    Size = UDim2.new(0.48, -5, 0, 44),
+    Text = "Proceed  →",
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextSize = 14,
+}, right)
+corner(proceed, 10)
+
+local status = new("TextLabel", {
+    BackgroundTransparency = 1,
+    Font = Enum.Font.Gotham,
+    Position = UDim2.fromOffset(0, 290),
+    Size = UDim2.new(1, -10, 0, 34),
+    Text = "",
+    TextColor3 = Color3.fromRGB(157, 151, 177),
+    TextSize = 12,
+    TextWrapped = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, right)
+
+local function notify(text, color)
+    status.Text = text
+    status.TextColor3 = color or Color3.fromRGB(157, 151, 177)
+end
+
+local function hover(button, normal, active)
+    button.MouseEnter:Connect(function()
+        tween(button, 0.15, {BackgroundColor3 = active}):Play()
+    end)
+    button.MouseLeave:Connect(function()
+        tween(button, 0.15, {BackgroundColor3 = normal}):Play()
+    end)
+end
+
+hover(getKey, Color3.fromRGB(42, 39, 54), Color3.fromRGB(57, 52, 75))
+hover(proceed, Color3.fromRGB(126, 101, 224), Color3.fromRGB(148, 119, 245))
+hover(close, Color3.fromRGB(42, 39, 54), Color3.fromRGB(172, 67, 82))
+
+getKey.MouseButton1Click:Connect(function()
+    if typeof(setclipboard) == "function" then
+        pcall(setclipboard, GET_KEY_URL)
+        notify("Key link copied to clipboard.", Color3.fromRGB(170, 154, 255))
+    else
+        notify(GET_KEY_URL, Color3.fromRGB(170, 154, 255))
+    end
+end)
+
+proceed.MouseButton1Click:Connect(function()
+    local key = input.Text:gsub("%s+", "")
+    if key == "" then
+        notify("Please enter your key before proceeding.", Color3.fromRGB(255, 145, 145))
+        return
+    end
+
+    notify("Key submitted for verification.", Color3.fromRGB(157, 230, 178))
+end)
+
+close.MouseButton1Click:Connect(function()
+    tween(window, 0.2, {
+        Size = UDim2.fromOffset(640, 390),
+        BackgroundTransparency = 1,
+    }):Play()
+    tween(overlay, 0.2, {BackgroundTransparency = 1}):Play()
+    task.wait(0.22)
+    screen:Destroy()
+end)
+
+local dragging = false
+local dragStart
+local startPosition
+
+local function beginDrag(inputObject)
+    if inputObject.UserInputType ~= Enum.UserInputType.MouseButton1
+        and inputObject.UserInputType ~= Enum.UserInputType.Touch then
+        return
+    end
+
+    dragging = true
+    dragStart = inputObject.Position
+    startPosition = window.Position
+
+    inputObject.Changed:Connect(function()
+        if inputObject.UserInputState == Enum.UserInputState.End then
+            dragging = false
         end
+    end)
+end
 
-        WindUI:Notify({
-            Title = "Get Key",
-            Content = "The key link was copied to your clipboard.",
-            Icon = "copy",
-            Duration = 4,
-        })
-    end,
-})
+local function updateDrag(inputObject)
+    if not dragging then
+        return
+    end
 
-Actions:Button({
-    Title = "Proceed",
-    Icon = "arrow-right",
-    Variant = "Primary",
-    Callback = function()
-        if enteredKey:gsub("%s+", "") == "" then
-            WindUI:Notify({
-                Title = "Key Required",
-                Content = "Please enter your key before proceeding.",
-                Icon = "triangle-alert",
-                Duration = 4,
-            })
-            return
-        end
+    local delta = inputObject.Position - dragStart
+    window.Position = UDim2.new(
+        startPosition.X.Scale,
+        startPosition.X.Offset + delta.X,
+        startPosition.Y.Scale,
+        startPosition.Y.Offset + delta.Y
+    )
+end
 
-        WindUI:Notify({
-            Title = "Key Submitted",
-            Content = "Key submitted for verification.",
-            Icon = "loader-circle",
-            Duration = 4,
-        })
-    end,
-})
+window.InputBegan:Connect(beginDrag)
+UserInputService.InputChanged:Connect(function(inputObject)
+    if inputObject.UserInputType == Enum.UserInputType.MouseMovement
+        or inputObject.UserInputType == Enum.UserInputType.Touch then
+        updateDrag(inputObject)
+    end
+end)
 
-Window:SelectTab(1)
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+end
+
+tween(window, 0.3, {BackgroundTransparency = 0.04}):Play()
+tween(overlay, 0.3, {BackgroundTransparency = 0.35}):Play()
