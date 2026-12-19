@@ -29671,7 +29671,7 @@ Icon=ar.Icon,
 Enabled=ar.Enabled,
 Position=ar.Position,
 OnlyIcon=ar.OnlyIcon or false,
-Draggable=ar.Draggable or nil,
+Draggable=ar.Draggable~=false,
 OnlyMobile=ar.OnlyMobile,
 Width=ar.Width or 180,
 CornerRadius=ar.CornerRadius or UDim.new(1,0),
@@ -29694,9 +29694,10 @@ af.IsPC=false
 end
 
 
-if as.Draggable==false and ak and al then
+if ak and al then
 ak.Visible=as.Draggable
 al.Visible=as.Draggable
+end
 
 if ap then
 ap:Set(as.Draggable)
