@@ -29653,9 +29653,7 @@ ab.AddSignal(ao.TextButton.MouseLeave,function()
 ad(ao.TextButton,.1,{BackgroundTransparency=1}):Play()
 end)
 
--- The visible TextButton captures mouse/touch input; dragging the invisible
--- parent frame alone prevents the open button from moving on mobile and PC.
-local ap=ab.Drag(am,{ao.TextButton})
+local ap=ab.Drag(am)
 
 
 function ag.Visible(aq,ar)
@@ -29673,7 +29671,7 @@ Icon=ar.Icon,
 Enabled=ar.Enabled,
 Position=ar.Position,
 OnlyIcon=ar.OnlyIcon or false,
-Draggable=ar.Draggable~=false,
+Draggable=ar.Draggable or nil,
 OnlyMobile=ar.OnlyMobile,
 Width=ar.Width or 180,
 CornerRadius=ar.CornerRadius or UDim.new(1,0),
@@ -29696,7 +29694,7 @@ af.IsPC=false
 end
 
 
-if ak and al then
+if as.Draggable==false and ak and al then
 ak.Visible=as.Draggable
 al.Visible=as.Draggable
 end
