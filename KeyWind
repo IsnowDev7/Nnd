@@ -1,0 +1,117 @@
+-- KeyWind
+-- WindUI key-system window using the official WindUI window and elements.
+
+local WINDUI_URL = "https://raw.githubusercontent.com/IsnowDev7/Nnd/d5bec1d/WindUIModded"
+local GET_KEY_URL = "https://discord.gg/your-invite"
+
+local WindUI = loadstring(game:HttpGet(WINDUI_URL))()
+
+local Window = WindUI:CreateWindow({
+    Title = "Premium Authentication",
+    Icon = "key-round",
+    Author = "IsnowDev7",
+    Folder = "KeyWind",
+    Size = UDim2.fromOffset(680, 430),
+    MinSize = Vector2.new(560, 360),
+    MaxSize = Vector2.new(820, 520),
+    NewElements = true,
+    BlurBackground = true,
+    BlurBackgroundSize = 18,
+    Resizable = false,
+    HideSearchBar = true,
+    ScrollBarEnabled = false,
+    AutoScale = true,
+})
+
+local KeyTab = Window:Tab({
+    Title = "Key System",
+    Icon = "key-round",
+})
+
+local KeyLayout = KeyTab:Section({
+    Title = "",
+    Box = false,
+    BoxBorder = false,
+    Opened = true,
+})
+
+local Content = KeyLayout:HStack({
+    AutoSpace = true,
+})
+
+Content:Paragraph({
+    Title = "ANIME PIXEL LEGENDS",
+    Desc = "PREMIUM",
+    Thumbnail = "rbxassetid://112882057182762",
+    ThumbnailSize = 245,
+    Color = "Blue",
+})
+
+local Form = Content:VStack({})
+
+Form:Paragraph({
+    Title = "Premium Authentication",
+    Desc = "Enter your key below to continue.",
+    Image = "shield-check",
+    ImageSize = 30,
+})
+
+local enteredKey = ""
+
+Form:Input({
+    Title = "Access Key",
+    Desc = "Paste your premium key.",
+    Placeholder = "Enter your key...",
+    ClearTextOnFocus = false,
+    Callback = function(value)
+        enteredKey = tostring(value or "")
+    end,
+})
+
+local Actions = Form:HStack({
+    AutoSpace = true,
+})
+
+Actions:Button({
+    Title = "Get Key",
+    Icon = "external-link",
+    Variant = "Secondary",
+    Callback = function()
+        if typeof(setclipboard) == "function" then
+            pcall(setclipboard, GET_KEY_URL)
+        end
+
+        WindUI:Notify({
+            Title = "Get Key",
+            Content = "The key link was copied to your clipboard.",
+            Icon = "copy",
+            Duration = 4,
+        })
+    end,
+})
+
+Actions:Button({
+    Title = "Proceed",
+    Icon = "arrow-right",
+    Variant = "Primary",
+    Callback = function()
+        if enteredKey:gsub("%s+", "") == "" then
+            WindUI:Notify({
+                Title = "Key Required",
+                Content = "Please enter your key before proceeding.",
+                Icon = "triangle-alert",
+                Duration = 4,
+            })
+            return
+        end
+
+        WindUI:Notify({
+            Title = "Key Submitted",
+            Content = "Key submitted for verification.",
+            Icon = "loader-circle",
+            Duration = 4,
+        })
+    end,
+})
+
+Window:SelectTab(1)
