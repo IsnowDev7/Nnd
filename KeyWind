@@ -12,8 +12,13 @@ local TweenService = cloneref(game:GetService("TweenService"))
 local UserInputService = cloneref(game:GetService("UserInputService"))
 
 local LocalPlayer = Players.LocalPlayer
-local GET_KEY_URL = "https://discord.gg/your-invite"
+local config = (getgenv and getgenv().KeyWindConfig) or {}
+local GET_KEY_URL = config.GetKeyURL or "https://discord.gg/your-invite"
 local GUI_NAME = "KeyWind"
+local WINDOW_TITLE = config.Title or "Premium Authentication"
+local WINDOW_SUBTITLE = config.Subtitle or "Enter your access key to continue to Anime Pixel Legends Premium."
+local IMAGE_ASSET = config.Image or "rbxassetid://112882057182762"
+local ON_PROCEED = config.OnProceed
 
 local function new(className, properties, parent)
     local object = Instance.new(className)
@@ -102,7 +107,7 @@ corner(left, 14)
 local image = new("ImageLabel", {
     Name = "Image",
     BackgroundTransparency = 1,
-    Image = "rbxassetid://112882057182762",
+    Image = IMAGE_ASSET,
     ImageColor3 = Color3.fromRGB(255, 255, 255),
     ImageTransparency = 0.05,
     Position = UDim2.fromOffset(10, 10),
@@ -168,7 +173,7 @@ local title = new("TextLabel", {
     Font = Enum.Font.GothamBold,
     Position = UDim2.fromOffset(0, 30),
     Size = UDim2.new(1, -10, 0, 34),
-    Text = "Premium Authentication",
+    Text = WINDOW_TITLE,
     TextColor3 = Color3.fromRGB(245, 243, 255),
     TextSize = 24,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -179,7 +184,7 @@ local subtitle = new("TextLabel", {
     Font = Enum.Font.Gotham,
     Position = UDim2.fromOffset(0, 70),
     Size = UDim2.new(1, -10, 0, 42),
-    Text = "Enter your access key to continue to Anime Pixel Legends Premium.",
+    Text = WINDOW_SUBTITLE,
     TextColor3 = Color3.fromRGB(157, 151, 177),
     TextSize = 13,
     TextWrapped = true,
@@ -294,6 +299,9 @@ proceed.MouseButton1Click:Connect(function()
     end
 
     notify("Key submitted for verification.", Color3.fromRGB(157, 230, 178))
+    if type(ON_PROCEED) == "function" then
+        task.spawn(ON_PROCEED, key)
+    end
 end)
 
 close.MouseButton1Click:Connect(function()

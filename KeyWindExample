@@ -1,0 +1,23 @@
+-- KeyWind configurable example
+-- Configure the standalone key-system UI before loading it.
+
+getgenv().KeyWindConfig = {
+    Title = "Anime Pixel Legends Premium",
+    Subtitle = "Enter your premium key to continue.",
+    Image = "rbxassetid://112882057182762",
+    GetKeyURL = "https://discord.gg/your-invite",
+
+    OnProceed = function(key)
+        print("Submitted key:", key)
+
+        -- Put your key verification or premium script loader here.
+        -- Example:
+        -- if key == "YOUR_KEY" then
+        --     loadstring(game:HttpGet("YOUR_SCRIPT_URL"))()
+        -- end
+    end,
+}
+
+loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/IsnowDev7/Nnd/main/KeyWind"
+))()
