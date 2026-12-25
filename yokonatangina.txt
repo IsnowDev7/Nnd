@@ -1,0 +1,1576 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local GLYPH = utf8.char(0xE000)
+local BEN_ID = 10751598093
+local BEN_NAME = "Ben" .. GLYPH
+local C_BLUE, C_WHITE, C_RED, C_GOLD = "#1D9BF0", "#FFFFFF", "#FF3B3B", "#FFD51B"
+
+local oldGui = PlayerGui:FindFirstChild("StealAnEggVisualSpawner")
+if oldGui then oldGui:Destroy() end
+local oldFolder = Workspace:FindFirstChild("StealAnEgg_LocalVisuals")
+if oldFolder then oldFolder:Destroy() end
+
+local spawnedFolder = Instance.new("Folder")
+spawnedFolder.Name = "StealAnEgg_LocalVisuals"
+spawnedFolder.Parent = Workspace
+
+local function make(cls, props, parent)
+    local o = Instance.new(cls)
+    for k, v in pairs(props or {}) do o[k] = v end
+    o.Parent = parent
+    return o
+end
+
+local function corner(p, r)
+    return make("UICorner", { CornerRadius = UDim.new(0, r or 6) }, p)
+end
+
+local colors = {
+    Bg = Color3.fromRGB(12, 15, 23),
+    Panel = Color3.fromRGB(20, 25, 38),
+    Surf = Color3.fromRGB(28, 36, 52),
+    Hover = Color3.fromRGB(38, 50, 72),
+    Accent = Color3.fromRGB(95, 153, 255),
+    Text = Color3.fromRGB(237, 242, 250),
+    Muted = Color3.fromRGB(151, 164, 185),
+    Green = Color3.fromRGB(111, 218, 155),
+    Yellow = Color3.fromRGB(255, 213, 81),
+    Red = Color3.fromRGB(235, 91, 105),
+}
+
+local gui = make("ScreenGui", {
+    Name = "StealAnEggVisualSpawner",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, PlayerGui)
+
+local function esc(v)
+    return tostring(v or "")
+        :gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+        :gsub('"', "&quot;")
+        :gsub("'", "&apos;")
+end
+
+local function findChain(root, ...)
+    local cur = root
+    for _, n in ipairs({...}) do
+        if not cur then return nil end
+        cur = cur:FindFirstChild(n)
+    end
+    return cur
+end
+
+local ToastMod
+local MessageNotification
+local function getMessageNotification()
+    if MessageNotification then return MessageNotification end
+    local module = findChain(ReplicatedStorage, "Client", "Notifications", "Message")
+    if module and module:IsA("ModuleScript") then
+        local ok, result = pcall(require, module)
+        if ok and type(result) == "table" and type(result.Top) == "function" then
+            MessageNotification = result
+            return MessageNotification
+        end
+    end
+    return nil
+end
+
+local function getToast()
+    if ToastMod then return ToastMod end
+    if type(getgc) == "function" and type(debug) == "table"
+        and type(debug.getupvalues) == "function" and type(islclosure) == "function"
+    then
+        for _, obj in pairs(getgc(true)) do
+            if type(obj) == "function" and islclosure(obj) then
+                local ok, info = pcall(debug.getinfo, obj)
+                if ok and info and type(info.source) == "string"
+                    and (info.source:find("AdminMessages", 1, true) or info.source:find("BackpackController", 1, true))
+                then
+                    local upv = debug.getupvalues(obj)
+                    if type(upv) == "table" then
+                        for _, v in pairs(upv) do
+                            if type(v) == "table" and type(v.Show) == "function" then
+                                ToastMod = v
+                                return ToastMod
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for _, p in ipairs({
+        {"Client", "Notifications", "Toast"},
+        {"Client", "Notification", "Toast"},
+        {"Client", "UI", "Toast"},
+    }) do
+        local mod = findChain(ReplicatedStorage, table.unpack(p))
+        if mod and mod:IsA("ModuleScript") then
+            local ok, req = pcall(require, mod)
+            if ok and type(req) == "table" and type(req.Show) == "function" then
+                ToastMod = req
+                return ToastMod
+            end
+        end
+    end
+    return nil
+end
+
+local benThumbnail = nil
+local function getBenThumbnail()
+    if benThumbnail then return benThumbnail end
+    local ok, image = pcall(function()
+        return Players:GetUserThumbnailAsync(
+            BEN_ID,
+            Enum.ThumbnailType.HeadShot,
+            Enum.ThumbnailSize.Size150x150
+        )
+    end)
+    if ok and type(image) == "string" then
+        benThumbnail = image
+    end
+    return benThumbnail
+end
+
+local function nativeToast(richText, plainText, secs)
+    secs = tonumber(secs) or 6
+
+    local messageModule = getMessageNotification()
+    if messageModule then
+        local ok = pcall(function()
+            messageModule.Top({
+                ShowShadow = true,
+                Message = richText,
+                Time = secs,
+                Color = Color3.new(1, 1, 1),
+                Image = getBenThumbnail(),
+                SingleLine = true,
+            })
+        end)
+        if ok then return true end
+    end
+
+    local t = getToast()
+    if t and type(t.Show) == "function" then
+        local ok = pcall(function()
+            t.Show({
+                Lane = "Banner",
+                Text = richText,
+                Seconds = secs,
+                Color = Color3.new(1, 1, 1),
+                ShowShadow = true,
+            })
+        end)
+        if ok then return true end
+    end
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = BEN_NAME,
+            Text = plainText or richText,
+            Duration = secs,
+        })
+    end)
+    return false
+end
+
+local logs = {}
+local consoleLogLbl, chatLogLbl
+
+local function refreshLogs()
+    local txt = table.concat(logs, "\n")
+    if consoleLogLbl and consoleLogLbl.Parent then consoleLogLbl.Text = txt end
+    if chatLogLbl and chatLogLbl.Parent then chatLogLbl.Text = txt end
+end
+
+local function addLog(s)
+    table.insert(logs, os.date("%H:%M:%S") .. "  " .. tostring(s))
+    while #logs > 180 do table.remove(logs, 1) end
+    refreshLogs()
+end
+
+local function randUser()
+    local a = {"Pixel","Nova","Cloud","Rift","Star","Golden","Frost","Shadow","Lucky","Rapid","Demo","Alpha","Pro","kath","Asher","Kiffy","Leigo","Alimzan"}
+    local b = {"Ranger","Collector","Builder","Runner","Hunter","Player","Fan","Explorer","Knight","Largo","61984","08","567","210","02"}
+    return a[math.random(1, #a)] .. b[math.random(1, #b)] .. tostring(math.random(10, 999))
+end
+
+local function announceInvite(target)
+    target = tostring(target or ""):gsub("^@", "")
+    if target == "" then target = randUser() end
+    local rich = string.format(
+        '<font color="%s"><b>%s</b></font> <font color="%s">: sent an </font><font color="%s"><b>INVITE</b></font><font color="%s"> to </font><font color="%s"><b>%s</b></font>',
+        C_BLUE, BEN_NAME, C_WHITE, C_RED, C_WHITE, C_RED, esc(target)
+    )
+    nativeToast(rich, BEN_NAME .. " : sent an INVITE to " .. target, 6)
+    addLog("Successfully invited " .. target .. ".")
+    task.delay(1.1, function() addLog(target .. " has joined the server") end)
+end
+
+local function announceAdmin(target)
+    target = tostring(target or ""):gsub("^@", "")
+    if target == "" then target = randUser() end
+    local rich = string.format(
+        '<font color="%s"><b>%s</b></font> <font color="%s">: Just Gave An Admin To </font><font color="%s"><b>%s</b></font>',
+        C_BLUE, BEN_NAME, C_WHITE, C_RED, esc(target)
+    )
+    nativeToast(rich, BEN_NAME .. " : Just Gave An Admin To " .. target, 6)
+    addLog("Just Gave An Admin To " .. target .. ".")
+end
+
+local function announcePrivate(target)
+    target = tostring(target or ""):gsub("^@", "")
+    if target == "" then target = randUser() end
+    local rich = string.format(
+        '<font color="%s"><b>%s</b></font> <font color="%s">: Gave Private Server To </font><font color="%s"><b>%s</b></font>',
+        C_BLUE, BEN_NAME, C_WHITE, C_RED, esc(target)
+    )
+    nativeToast(rich, BEN_NAME .. " : Gave Private Server To " .. target, 6)
+    addLog("Gave a private server to " .. target .. ".")
+    task.delay(1.1, function() addLog(target .. " has joined the server") end)
+end
+
+local function announcePet(name)
+    name = tostring(name or "Mythic Pet")
+    local rich = string.format(
+        '<font color="%s"><b>%s</b></font> <font color="%s">: Gave Pet </font><font color="%s"><b>%s</b></font>',
+        C_BLUE, BEN_NAME, C_WHITE, C_GOLD, esc(name)
+    )
+    nativeToast(rich, BEN_NAME .. " : Gave Pet " .. name, 6)
+    addLog("Gave Pet " .. name .. ".")
+end
+
+local function announceEgg(name, qty)
+    qty = math.clamp(math.floor(tonumber(qty) or 1), 1, 99)
+    local full = tostring(name) .. (qty == 1 and " Egg" or " Eggs")
+    local rich = string.format(
+        '<font color="%s"><b>%s</b></font> <font color="%s">spawned </font><font color="%s"><b>%d %s</b></font><font color="%s">!</font>',
+        C_BLUE, BEN_NAME, C_WHITE, C_GOLD, qty, esc(full), C_GOLD
+    )
+    nativeToast(rich, BEN_NAME .. " spawned " .. qty .. " " .. full, 6)
+    addLog("Gave Egg " .. full .. " x" .. qty)
+end
+
+local announcementScope = "Server"
+
+local function announceCustom(txt)
+    txt = tostring(txt or ""):gsub("^%s*(.-)%s*$", "%1")
+    if txt == "" then
+        addLog("[ANNOUNCEMENT] Message is empty.")
+        return false
+    end
+
+    local rich = string.format(
+        '<font color="%s"><b>%s</b></font> <font color="%s">: %s</font>',
+        C_BLUE, BEN_NAME, C_WHITE, esc(txt)
+    )
+    nativeToast(rich, BEN_NAME .. " : " .. txt, 6)
+    addLog("[LOCAL " .. string.upper(announcementScope) .. " PREVIEW] " .. txt)
+    return true
+end
+
+local allMutations = {}
+local function scanMutations()
+    allMutations = {}
+    local seen = {}
+    local function add(m)
+        if type(m) == "string" and m ~= "" and #m <= 32 and not seen[m] then
+            seen[m] = true
+            table.insert(allMutations, m)
+        end
+    end
+    for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+        if desc:IsA("ModuleScript") then
+            local nl = desc.Name:lower()
+            if nl:find("mutat", 1, true) then
+                local ok, res = pcall(require, desc)
+                if ok and type(res) == "table" then
+                    for k, v in pairs(res) do
+                        if type(k) == "string" then add(k) end
+                        if type(v) == "table" then
+                            add(v.Name); add(v.DisplayName); add(v._id); add(v.Id)
+                        elseif type(v) == "string" then
+                            add(v)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if #allMutations == 0 then
+        for _, m in ipairs({"Gold","Rainbow","Neon","Diamond","Crystal","Galaxy","Lava","Frost","Shadow","Mythic","Secret"}) do
+            add(m)
+        end
+    end
+    table.sort(allMutations)
+end
+scanMutations()
+
+local function normImg(v)
+    if type(v) == "number" then return "rbxassetid://" .. tostring(v) end
+    if type(v) == "string" and v ~= "" and v ~= "N/A" then
+        if v:match("^%d+$") then return "rbxassetid://" .. v end
+        if v:match("^rbxassetid://") or v:match("^https?://") then return v end
+    end
+    return ""
+end
+
+local function safeField(value, key)
+    if type(value) ~= "table" then return nil end
+    local ok, result = pcall(rawget, value, key)
+    if ok then return result end
+    return nil
+end
+
+local function rarityName(cfg)
+    local r = safeField(cfg, "Rarity")
+    if type(r) == "table" then
+        return tostring(safeField(r, "DisplayName") or safeField(r, "_id") or "Unknown")
+    end
+    return tostring(r or "Unknown")
+end
+
+local modelsRoot = findChain(ReplicatedStorage, "Assets", "Models")
+local eggModels = modelsRoot and modelsRoot:FindFirstChild("Eggs")
+
+local eggRecords, petRecords = {}, {}
+local eggSeen, petSeen = {}, {}
+
+local function addEggRecord(id, name, modelName, rarity, img)
+    local key = tostring(modelName or id):lower() .. "|" .. tostring(name):lower()
+    if eggSeen[key] then return end
+    eggSeen[key] = true
+    table.insert(eggRecords, {
+        Id = tostring(id),
+        Name = tostring(name),
+        ModelName = tostring(modelName or id),
+        Rarity = tostring(rarity or "Unknown"),
+        Image = normImg(img),
+    })
+end
+
+local function addPetRecord(id, name, rarity, img, modelRef)
+    local key = tostring(id):lower() .. "|" .. tostring(name):lower()
+    if petSeen[key] then return end
+    petSeen[key] = true
+    table.insert(petRecords, {
+        Id = tostring(id),
+        Name = tostring(name),
+        Rarity = tostring(rarity or "Unknown"),
+        Image = normImg(img),
+        ModelRef = modelRef,
+    })
+end
+
+local function scanAssetsDeep()
+    for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+        if desc:IsA("ModuleScript") then
+            local nl = desc.Name:lower()
+            if nl == "assets" or nl:find("pet", 1, true) or nl:find("egg", 1, true) or nl:find("directory", 1, true) then
+                local ok, mod = pcall(require, desc)
+                if ok and type(mod) == "table" then
+                    local directory = safeField(mod, "Directory")
+                    local assets = safeField(mod, "Assets")
+                    local dir = type(directory) == "table" and directory
+                        or (type(assets) == "table" and assets)
+                        or mod
+                    for k, cfg in pairs(dir) do
+                        if type(cfg) == "table" then
+                            -- Use raw table fields: some game modules expose Signal-backed
+                            -- proxy tables whose __index throws for unknown keys such as Icon.
+                            local ic = safeField(cfg, "Icon") or safeField(cfg, "WhiteImage")
+                            if type(ic) == "table" then
+                                ic = safeField(ic, "Image") or safeField(ic, "Icon") or safeField(ic, "AssetId")
+                            end
+                            local eggData = safeField(cfg, "Egg")
+                            local displayName = safeField(cfg, "DisplayName")
+                            local modelName = safeField(cfg, "ModelName")
+                            local dontRoll = safeField(cfg, "DontRoll")
+                            if type(eggData) == "table" then
+                                addEggRecord(
+                                    k,
+                                    safeField(eggData, "DisplayName") or displayName or k,
+                                    safeField(eggData, "ModelName") or k,
+                                    rarityName(cfg),
+                                    safeField(eggData, "Icon") or ic
+                                )
+                            elseif dontRoll ~= true and (displayName or safeField(cfg, "Rarity") or modelName) then
+                                addPetRecord(k, displayName or k, rarityName(cfg), ic, modelName)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    if modelsRoot then
+        for _, inst in ipairs(modelsRoot:GetDescendants()) do
+            if inst:IsA("Model") then
+                if inst:IsDescendantOf(eggModels or modelsRoot) and inst.Name:lower():find("egg", 1, true) then
+                    addEggRecord(inst.Name, inst.Name, inst.Name, "Unknown", "")
+                elseif not (eggModels and inst:IsDescendantOf(eggModels)) then
+                    addPetRecord(inst.Name, inst.Name, "Unknown", "", inst)
+                end
+            end
+        end
+    end
+
+    table.sort(eggRecords, function(a, b) return a.Name:lower() < b.Name:lower() end)
+    table.sort(petRecords, function(a, b) return a.Name:lower() < b.Name:lower() end)
+end
+scanAssetsDeep()
+
+local function findModelTemplate(record, isEgg)
+    if not record then return nil end
+    local names = { record.ModelName, record.Name, record.Id }
+    if isEgg and eggModels then
+        for _, n in ipairs(names) do
+            if n and eggModels:FindFirstChild(n) then return eggModels:FindFirstChild(n) end
+        end
+    end
+    if type(record.ModelRef) == "Instance" and record.ModelRef.Parent then
+        return record.ModelRef
+    end
+    local roots = { modelsRoot, ReplicatedStorage:FindFirstChild("Assets"), Workspace }
+    for _, r in ipairs(roots) do
+        if r then
+            for _, n in ipairs(names) do
+                if n and n ~= "" then
+                    local exact = r:FindFirstChild(n, true)
+                    if exact and (exact:IsA("Model") or exact:IsA("BasePart")) then
+                        return exact
+                    end
+                end
+            end
+            for _, d in ipairs(r:GetDescendants()) do
+                if d:IsA("Model") then
+                    local dl = d.Name:lower()
+                    for _, n in ipairs(names) do
+                        if n and n ~= "" and dl == tostring(n):lower() then
+                            return d
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local BackpackRef = {
+    slots = nil,
+    slotClass = nil,
+    saveMod = nil,
+    syncAssets = nil,
+    syncEggs = nil,
+    injectedInv = {},
+    injectedEggs = {},
+    proxyInstalled = false,
+}
+
+local function locateBackpack()
+    if BackpackRef.slots and BackpackRef.slotClass then return true end
+    if type(getgc) ~= "function" or type(debug) ~= "table" then return false end
+    local foundSlots, foundClass, foundSave, syncA, syncE
+    pcall(function()
+        for _, fn in pairs(getgc(false)) do
+            if type(fn) == "function" and islclosure(fn) then
+                local ok, info = pcall(debug.getinfo, fn)
+                if ok and info and type(info.source) == "string" and info.source:find("BackpackController", 1, true) then
+                    local nm = tostring(info.name or "")
+                    if nm == "syncAssetsFromSave" then syncA = fn end
+                    if nm == "syncEggsFromSave" then syncE = fn end
+                    local upv = debug.getupvalues(fn)
+                    if type(upv) == "table" then
+                        for _, v in pairs(upv) do
+                            if type(v) == "table" then
+                                if type(rawget(v, "newInventory")) == "function" and type(rawget(v, "AssignTool")) == "function" then
+                                    foundClass = v
+                                end
+                                local first = rawget(v, 1)
+                                if type(first) == "table" and type(first.Index) == "number" and type(first.Fill) == "function" then
+                                    foundSlots = v
+                                end
+                                if type(rawget(v, "Await")) == "function" and type(rawget(v, "Peek")) == "function" then
+                                    foundSave = foundSave or v
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    BackpackRef.slots = foundSlots
+    BackpackRef.slotClass = foundClass
+    BackpackRef.saveMod = foundSave
+    BackpackRef.syncAssets = syncA
+    BackpackRef.syncEggs = syncE
+    return foundSlots ~= nil
+end
+
+local function safeCopy(t)
+    local out = {}
+    if type(t) ~= "table" then return out end
+    pcall(function()
+        for k, v in pairs(t) do out[k] = v end
+    end)
+    return out
+end
+
+local function mergeSaveProxy(base)
+    if type(base) ~= "table" then return base end
+    local proxy = safeCopy(base)
+    proxy.Inventory = safeCopy(base.Inventory)
+    proxy.EggInventory = safeCopy(base.EggInventory)
+    proxy.EquippedAssets = safeCopy(base.EquippedAssets)
+    for k, v in pairs(BackpackRef.injectedInv) do proxy.Inventory[k] = v end
+    for k, v in pairs(BackpackRef.injectedEggs) do proxy.EggInventory[k] = v end
+    return proxy
+end
+
+local function installSaveProxy()
+    locateBackpack()
+    local save = BackpackRef.saveMod
+    if not save or BackpackRef.proxyInstalled then return BackpackRef.proxyInstalled end
+    local origAwait = rawget(save, "Await")
+    local origPeek = rawget(save, "Peek")
+    if type(origAwait) ~= "function" or type(origPeek) ~= "function" then return false end
+
+    local proxy = {}
+    pcall(function()
+        for k, v in pairs(save) do proxy[k] = v end
+    end)
+    proxy.Await = function(...)
+        local ok, res = pcall(origAwait, ...)
+        if ok and type(res) == "table" then return mergeSaveProxy(res) end
+        return res
+    end
+    proxy.Peek = function(...)
+        local ok, res = pcall(origPeek, ...)
+        if ok and type(res) == "table" then return mergeSaveProxy(res) end
+        return res
+    end
+    pcall(function() rawset(save, "Await", proxy.Await) end)
+    pcall(function() rawset(save, "Peek", proxy.Peek) end)
+    BackpackRef.proxyInstalled = true
+    return true
+end
+
+local uidCounter = 820000000
+local function nextUID()
+    uidCounter += 1
+    return "vis_" .. tostring(uidCounter)
+end
+
+local function attachBackpackTool(uid, record, isEgg, mutList, variant, scale)
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    if not bp then return nil end
+    for _, t in ipairs(bp:GetChildren()) do
+        if t:IsA("Tool") and t:GetAttribute("UID") == uid then return t end
+    end
+    local tool = Instance.new("Tool")
+    tool.Name = record.Name .. (isEgg and " Egg" or "")
+    tool.ToolTip = record.Name
+    tool.TextureId = record.Image or ""
+    tool.RequiresHandle = true
+    tool.CanBeDropped = false
+    local handle = Instance.new("Part")
+    handle.Name = "Handle"
+    handle.Size = Vector3.new(1, 1, 1)
+    handle.Transparency = 1
+    handle.Massless = true
+    handle.CanCollide = false
+    handle.Parent = tool
+    tool:SetAttribute("ItemType", isEgg and "AssetEgg" or "Asset")
+    tool:SetAttribute("UID", uid)
+    tool:SetAttribute("Category", record.Id)
+    tool:SetAttribute("DisplayName", record.Name)
+    tool:SetAttribute("Mutations", table.concat(mutList, ", "))
+    tool:SetAttribute("BaseMutation", variant)
+    tool:SetAttribute("AssetScale", scale)
+    tool.Parent = bp
+    return tool
+end
+
+local function injectInventorySafe(record, isEgg, mutList, variant)
+    locateBackpack()
+    installSaveProxy()
+    local uid = nextUID()
+    local scale = (variant == "Gold" and 1.5) or (variant == "Rainbow" and 2) or 1
+    local entry = isEgg and {
+        AssetCategory = record.Id, AssetScale = scale, Mutations = mutList,
+        BaseMutation = variant ~= "Normal" and variant or nil,
+    } or {
+        Category = record.Id, Mutations = mutList,
+        BaseMutation = variant ~= "Normal" and variant or nil, Scale = scale, IsFavorite = true,
+    }
+    if isEgg then BackpackRef.injectedEggs[uid] = entry else BackpackRef.injectedInv[uid] = entry end
+    if BackpackRef.syncAssets and not isEgg then pcall(BackpackRef.syncAssets) end
+    if BackpackRef.syncEggs and isEgg then pcall(BackpackRef.syncEggs) end
+    local tool = attachBackpackTool(uid, record, isEgg, mutList, variant, scale)
+    return uid, tool
+end
+
+local spawnedRecords = {}
+local selectedEgg, selectedPet
+local selectedVariant = "Normal"
+local selectedMutations = {}
+
+local function parseMuts()
+    local list = {}
+    for _, m in ipairs(selectedMutations) do
+        local t = tostring(m):match("^%s*(.-)%s*$")
+        if t ~= "" then table.insert(list, t) end
+    end
+    return list
+end
+
+local function rootPart()
+    local c = LocalPlayer.Character
+    return c and c:FindFirstChild("HumanoidRootPart")
+end
+
+local function spawnCFrame(idx)
+    local r = rootPart()
+    if not r then return CFrame.new(0, 15, -10) end
+    local col = (idx - 1) % 4
+    local row = math.floor((idx - 1) / 4)
+    local right = (col - 1.5) * 6
+    local fwd = 10 + row * 6
+    return r.CFrame + r.CFrame.LookVector * fwd + r.CFrame.RightVector * right
+end
+
+local function freezeModel(model)
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("BasePart") then
+            d.Anchored = true
+            d.CanCollide = false
+            d.CanTouch = false
+            d.CanQuery = false
+        elseif d:IsA("Script") or d:IsA("LocalScript") then
+            d:Destroy()
+        end
+    end
+end
+
+local function styleModel(model, variant, muts)
+    local parts = {}
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("BasePart") then table.insert(parts, d) end
+    end
+    local gold, rainbow = variant == "Gold", variant == "Rainbow"
+    for _, m in ipairs(muts) do
+        local ml = tostring(m):lower()
+        if ml:find("gold", 1, true) then gold = true end
+        if ml:find("rainbow", 1, true) or ml:find("galaxy", 1, true) then rainbow = true end
+    end
+    for i, p in ipairs(parts) do
+        if rainbow then
+            p.Color = Color3.fromHSV((i / math.max(#parts, 1) + tick() * 0.12) % 1, 0.85, 1)
+            p.Material = Enum.Material.Neon
+        elseif gold then
+            p.Color = Color3.fromRGB(255, 195, 55)
+            p.Material = Enum.Material.Metal
+            p.Reflectance = 0.25
+        end
+    end
+end
+
+local function attachPrompt(model, title)
+    local base = model:IsA("BasePart") and model or (model:IsA("Model") and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)))
+    if not base then return end
+    local p = Instance.new("ProximityPrompt")
+    p.ActionText = "Hold to Inspect"
+    p.ObjectText = title
+    p.HoldDuration = 1
+    p.MaxActivationDistance = 14
+    p.RequiresLineOfSight = false
+    p.KeyboardKeyCode = Enum.KeyCode.E
+    p.Parent = base
+end
+
+local function buildVisual(record, isEgg, cf, muts, variant)
+    local useVariant = variant or selectedVariant
+    local tpl = findModelTemplate(record, isEgg)
+    if tpl then
+        local cl = tpl:Clone()
+        cl.Name = "VISUAL_" .. record.Name
+        freezeModel(cl)
+        styleModel(cl, useVariant, muts)
+        cl.Parent = spawnedFolder
+        if cl:IsA("Model") then cl:PivotTo(cf) elseif cl:IsA("BasePart") then cl.CFrame = cf end
+        attachPrompt(cl, record.Name)
+        return cl
+    end
+    local part = make("Part", {
+        Name = "VISUAL_" .. record.Name,
+        Size = isEgg and Vector3.new(3, 4, 3) or Vector3.new(3, 2.5, 3),
+        Shape = isEgg and Enum.PartType.Ball or Enum.PartType.Block,
+        Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false,
+        Material = Enum.Material.Neon,
+        Color = isEgg and Color3.fromRGB(255, 210, 80) or Color3.fromRGB(95, 153, 255),
+        CFrame = cf,
+    }, spawnedFolder)
+    local bb = make("BillboardGui", {
+        Size = UDim2.fromOffset(170, 80),
+        StudsOffset = Vector3.new(0, 3, 0),
+        AlwaysOnTop = true, Adornee = part,
+    }, part)
+    if record.Image and record.Image ~= "" then
+        make("ImageLabel", {
+            Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(61, 0),
+            BackgroundTransparency = 1, Image = record.Image,
+        }, bb)
+    end
+    make("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -24),
+        BackgroundTransparency = 1, Text = record.Name, Font = Enum.Font.GothamBold,
+        TextSize = 12, TextColor3 = colors.Text, TextStrokeTransparency = 0.2,
+    }, bb)
+    styleModel(part, useVariant, muts)
+    attachPrompt(part, record.Name)
+    return part
+end
+
+local refreshInvView
+local equippedFollow = nil
+local equippedRecord = nil
+
+local function stopFollow()
+    if equippedFollow then equippedFollow:Disconnect(); equippedFollow = nil end
+end
+
+local function unequipCurrent()
+    stopFollow()
+    equippedRecord = nil
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then pcall(function() hum:UnequipTools() end) end
+    if refreshInvView then refreshInvView() end
+end
+
+local function startFollowForRecord(rec)
+    stopFollow()
+    if not rec then return end
+    local muts = {}
+    for m in tostring(rec.Mutations or ""):gmatch("[^,]+") do
+        local t = m:match("^%s*(.-)%s*$")
+        if t ~= "" and t ~= "None" then table.insert(muts, t) end
+    end
+    if not rec.Model or not rec.Model.Parent then
+        rec.Model = buildVisual(rec, rec.IsEgg, spawnCFrame(1), muts, rec.Variant)
+    end
+    equippedFollow = RunService.RenderStepped:Connect(function()
+        local root = rootPart()
+        if not root or not rec.Model or not rec.Model.Parent then return end
+        local target = root.CFrame * CFrame.new(2.5, 1.5, 2.5)
+        if rec.Model:IsA("Model") then rec.Model:PivotTo(target)
+        elseif rec.Model:IsA("BasePart") then rec.Model.CFrame = target end
+    end)
+end
+
+local function equipRecord(rec)
+    if not rec then return end
+    unequipCurrent()
+    equippedRecord = rec
+
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    local tool
+    if bp then
+        for _, t in ipairs(bp:GetChildren()) do
+            if t:IsA("Tool") and t:GetAttribute("UID") == rec.UID then tool = t break end
+        end
+    end
+    if not tool then
+        local muts = {}
+        for m in tostring(rec.Mutations or ""):gmatch("[^,]+") do
+            local t = m:match("^%s*(.-)%s*$")
+            if t ~= "" and t ~= "None" then table.insert(muts, t) end
+        end
+        local scale = (rec.Variant == "Gold" and 1.5) or (rec.Variant == "Rainbow" and 2) or 1
+        tool = attachBackpackTool(rec.UID, rec, rec.IsEgg, muts, rec.Variant or "Normal", scale)
+    end
+    if char and hum and tool then
+        pcall(function() hum:EquipTool(tool) end)
+    end
+    startFollowForRecord(rec)
+    addLog("[EQUIP] " .. rec.Name .. " (" .. tostring(rec.Variant) .. ")")
+    if refreshInvView then refreshInvView() end
+end
+
+local function spawnVisualAndInject(record, isEgg, customCFrame)
+    if not record then return end
+    local muts = parseMuts()
+    local cf = customCFrame or spawnCFrame(#spawnedRecords + 1)
+    local okV, visualOrErr = pcall(function() return buildVisual(record, isEgg, cf, muts, selectedVariant) end)
+    local visual = okV and visualOrErr or nil
+    if not okV then addLog("[VISUAL ERR] " .. tostring(visualOrErr)) end
+
+    local okI, uidOrErr = pcall(function() return injectInventorySafe(record, isEgg, muts, selectedVariant) end)
+    local uid = (okI and type(uidOrErr) == "string") and uidOrErr or nextUID()
+    if not okI then addLog("[INV ERR] " .. tostring(uidOrErr)) end
+
+    local rec = {
+        UID = uid, Id = record.Id, Name = record.Name, ModelName = record.ModelName,
+        Rarity = record.Rarity, Image = record.Image, ModelRef = record.ModelRef,
+        IsEgg = isEgg, Variant = selectedVariant,
+        Mutations = #muts > 0 and table.concat(muts, ", ") or "None",
+        Model = visual,
+    }
+    table.insert(spawnedRecords, 1, rec)
+    if isEgg then announceEgg(record.Name, 1) else announcePet(record.Name) end
+    if refreshInvView then refreshInvView() end
+end
+
+local benCloneEnabled = false
+local benDescCache = nil
+local originalDescCache = nil
+local benApplying = false
+
+local function clearAvatarAppearance(character)
+    for _, child in ipairs(character:GetChildren()) do
+        if child:IsA("Accessory")
+            or child:IsA("Accoutrement")
+            or child:IsA("Shirt")
+            or child:IsA("Pants")
+            or child:IsA("ShirtGraphic")
+            or child:IsA("BodyColors")
+            or child:IsA("CharacterMesh") then
+            child:Destroy()
+        end
+    end
+end
+
+local function findCharacterAttachment(character, attachmentName)
+    for _, descendant in ipairs(character:GetDescendants()) do
+        if descendant:IsA("Attachment") and descendant.Name == attachmentName then
+            return descendant
+        end
+    end
+    return nil
+end
+
+local function weldBenAccessory(accessory, character)
+    local handle = accessory:FindFirstChild("Handle")
+    if not (handle and handle:IsA("BasePart")) then return end
+
+    handle.Anchored = false
+    handle.CanCollide = false
+    handle.Massless = true
+
+    local handleAttachment = handle:FindFirstChildOfClass("Attachment")
+    local characterAttachment = handleAttachment
+        and findCharacterAttachment(character, handleAttachment.Name)
+    local targetPart = characterAttachment and characterAttachment.Parent
+        or character:FindFirstChild("Head")
+
+    if not (targetPart and targetPart:IsA("BasePart")) then return end
+
+    local weld = handle:FindFirstChild("AccessoryWeld") or Instance.new("Weld")
+    weld.Name = "AccessoryWeld"
+    weld.Part0 = handle
+    weld.Part1 = targetPart
+
+    if handleAttachment and characterAttachment then
+        weld.C0 = handleAttachment.CFrame
+        weld.C1 = characterAttachment.CFrame
+    else
+        weld.C0 = CFrame.new()
+        weld.C1 = accessory.AttachmentPoint
+        handle.CFrame = targetPart.CFrame * weld.C1
+    end
+
+    weld.Parent = handle
+end
+
+local function copyGeneratedBenAvatar(character)
+    local ok, sourceModel = pcall(function()
+        return Players:CreateHumanoidModelFromUserId(BEN_ID)
+    end)
+    if not ok or not sourceModel then return false end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local sourceHumanoid = sourceModel:FindFirstChildOfClass("Humanoid")
+    if not humanoid or not sourceHumanoid then
+        sourceModel:Destroy()
+        return false
+    end
+
+    clearAvatarAppearance(character)
+
+    if humanoid.RigType == Enum.HumanoidRigType.R15
+        and sourceHumanoid.RigType == Enum.HumanoidRigType.R15 then
+        local bodyParts = {
+            Head = Enum.BodyPartR15.Head,
+            UpperTorso = Enum.BodyPartR15.UpperTorso,
+            LowerTorso = Enum.BodyPartR15.LowerTorso,
+            LeftUpperArm = Enum.BodyPartR15.LeftUpperArm,
+            LeftLowerArm = Enum.BodyPartR15.LeftLowerArm,
+            LeftHand = Enum.BodyPartR15.LeftHand,
+            RightUpperArm = Enum.BodyPartR15.RightUpperArm,
+            RightLowerArm = Enum.BodyPartR15.RightLowerArm,
+            RightHand = Enum.BodyPartR15.RightHand,
+            LeftUpperLeg = Enum.BodyPartR15.LeftUpperLeg,
+            LeftLowerLeg = Enum.BodyPartR15.LeftLowerLeg,
+            LeftFoot = Enum.BodyPartR15.LeftFoot,
+            RightUpperLeg = Enum.BodyPartR15.RightUpperLeg,
+            RightLowerLeg = Enum.BodyPartR15.RightLowerLeg,
+            RightFoot = Enum.BodyPartR15.RightFoot,
+        }
+
+        for partName, bodyPart in pairs(bodyParts) do
+            local sourcePart = sourceModel:FindFirstChild(partName)
+            if sourcePart and sourcePart:IsA("BasePart") then
+                local replacement = sourcePart:Clone()
+                replacement.Name = partName
+                replacement.Anchored = false
+                replacement.CanCollide = false
+                pcall(function()
+                    humanoid:ReplaceBodyPartR15(bodyPart, replacement)
+                end)
+            end
+        end
+    end
+
+    for _, child in ipairs(sourceModel:GetChildren()) do
+        if child:IsA("BodyColors")
+            or child:IsA("Shirt")
+            or child:IsA("Pants")
+            or child:IsA("ShirtGraphic")
+            or child:IsA("CharacterMesh") then
+            child:Clone().Parent = character
+        elseif child:IsA("Accessory") or child:IsA("Accoutrement") then
+            local accessory = child:Clone()
+            accessory.Parent = character
+            weldBenAccessory(accessory, character)
+        end
+    end
+
+    local sourceHead = sourceModel:FindFirstChild("Head")
+    local targetHead = character:FindFirstChild("Head")
+    if sourceHead and targetHead then
+        for _, child in ipairs(targetHead:GetChildren()) do
+            if child:IsA("Decal") or child:IsA("Texture") then
+                child:Destroy()
+            end
+        end
+        for _, child in ipairs(sourceHead:GetChildren()) do
+            if child:IsA("Decal") or child:IsA("Texture") then
+                child:Clone().Parent = targetHead
+            end
+        end
+    end
+
+    sourceModel:Destroy()
+    return true
+end
+
+local function applyBenAvatar()
+    if benApplying then return end
+    benApplying = true
+
+    task.spawn(function()
+        local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        local hum = char:WaitForChild("Humanoid", 8)
+        if not hum then
+            benApplying = false
+            return
+        end
+
+        if benCloneEnabled then
+            if not originalDescCache then
+                pcall(function()
+                    originalDescCache = hum:GetAppliedDescription()
+                end)
+            end
+
+            if not benDescCache then
+                local ok, desc = pcall(function()
+                    return Players:GetHumanoidDescriptionFromUserId(BEN_ID)
+                end)
+                if ok and desc then benDescCache = desc end
+            end
+
+            if benDescCache then
+                pcall(function()
+                    hum:ApplyDescriptionReset(benDescCache)
+                end)
+            end
+            copyGeneratedBenAvatar(char)
+            LocalPlayer:SetAttribute("BenCloneActive", true)
+        else
+            if originalDescCache then
+                pcall(function()
+                    hum:ApplyDescriptionReset(originalDescCache)
+                end)
+            end
+            LocalPlayer:SetAttribute("BenCloneActive", false)
+        end
+
+        benApplying = false
+    end)
+end
+
+local function rehydrateOnSpawn()
+    locateBackpack()
+    installSaveProxy()
+    for _, rec in ipairs(spawnedRecords) do
+        local muts = {}
+        for m in tostring(rec.Mutations or ""):gmatch("[^,]+") do
+            local t = m:match("^%s*(.-)%s*$")
+            if t ~= "" and t ~= "None" then table.insert(muts, t) end
+        end
+        local scale = (rec.Variant == "Gold" and 1.5) or (rec.Variant == "Rainbow" and 2) or 1
+        attachBackpackTool(rec.UID, rec, rec.IsEgg, muts, rec.Variant or "Normal", scale)
+        if not rec.Model or not rec.Model.Parent then
+            rec.Model = buildVisual(rec, rec.IsEgg, spawnCFrame(1), muts, rec.Variant)
+        end
+    end
+    if equippedRecord then
+        local active = equippedRecord
+        task.defer(function() equipRecord(active) end)
+    end
+    if refreshInvView then refreshInvView() end
+end
+
+local ownerTagEnabled = false
+local ownerBillboard
+
+local function updateOwnerTag()
+    local char = LocalPlayer.Character
+    local head = char and char:FindFirstChild("Head")
+    if not char or not head then return end
+
+    if ownerTagEnabled then
+        if not ownerBillboard or not ownerBillboard.Parent or ownerBillboard.Adornee ~= head then
+            if ownerBillboard then ownerBillboard:Destroy() end
+            local old = head:FindFirstChild("CreatorOwnerTagGui")
+            if old then old:Destroy() end
+
+            ownerBillboard = Instance.new("BillboardGui")
+            ownerBillboard.Name = "CreatorOwnerTagGui"
+            ownerBillboard.Size = UDim2.fromOffset(380, 96)
+            ownerBillboard.StudsOffset = Vector3.new(0, 2.2, 0)
+            ownerBillboard.AlwaysOnTop = true
+            ownerBillboard.MaxDistance = 120
+            ownerBillboard.LightInfluence = 0
+            ownerBillboard.Adornee = head
+            ownerBillboard.Parent = head
+
+            local label = Instance.new("TextLabel")
+            label.Name = "CreatorTagLabel"
+            label.Size = UDim2.fromScale(1, 1)
+            label.BackgroundTransparency = 1
+            label.RichText = true
+            label.Text = '<font color="#FFD23F">👑</font><font color="#FF2E2E">Creator</font><font color="#FFD23F">👑</font>'
+            label.Font = Enum.Font.FredokaOne
+            label.TextSize = 58
+            label.TextWrapped = false
+            label.TextColor3 = Color3.fromRGB(255, 46, 46)
+            label.ZIndex = 3
+            label.Parent = ownerBillboard
+
+            local stroke = Instance.new("UIStroke")
+            stroke.Name = "CreatorStroke"
+            stroke.Color = Color3.fromRGB(0, 0, 0)
+            stroke.Thickness = 3.2
+            stroke.LineJoinMode = Enum.LineJoinMode.Round
+            stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+            stroke.Parent = label
+        else
+            ownerBillboard.Enabled = true
+        end
+    else
+        if ownerBillboard then ownerBillboard:Destroy(); ownerBillboard = nil end
+        local existing = head:FindFirstChild("CreatorOwnerTagGui")
+        if existing then existing:Destroy() end
+    end
+end
+
+task.spawn(function()
+    while gui.Parent do
+        updateOwnerTag()
+        task.wait(0.35)
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    stopFollow()
+    if ownerBillboard then ownerBillboard:Destroy(); ownerBillboard = nil end
+    task.wait(0.35)
+    rehydrateOnSpawn()
+    if benCloneEnabled then applyBenAvatar() end
+    updateOwnerTag()
+end)
+
+local main = make("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(440, 590),
+    Position = UDim2.new(0.5, -220, 0.5, -295),
+    BackgroundColor3 = colors.Bg,
+    BorderSizePixel = 0, Active = true,
+}, gui)
+corner(main, 12)
+make("UIStroke", { Color = Color3.fromRGB(67, 88, 124), Thickness = 1 }, main)
+
+local top = make("Frame", {
+    Size = UDim2.new(1, 0, 0, 42),
+    BackgroundColor3 = Color3.fromRGB(24, 33, 49),
+    BorderSizePixel = 0,
+}, main)
+corner(top, 12)
+
+make("TextLabel", {
+    Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -140, 1, 0),
+    BackgroundTransparency = 1, Text = "STEAL AN EGG / VISUAL SPAWNER",
+    Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = colors.Text,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, top)
+
+local closeBtn = make("TextButton", {
+    Position = UDim2.new(1, -38, 0, 7), Size = UDim2.fromOffset(28, 28),
+    BackgroundColor3 = colors.Red, BorderSizePixel = 0, Text = "×",
+    Font = Enum.Font.GothamBold, TextSize = 18, TextColor3 = Color3.new(1, 1, 1),
+}, top)
+corner(closeBtn, 7)
+closeBtn.MouseButton1Click:Connect(function() stopFollow(); gui:Destroy() end)
+
+local dragging, dragStart, startPos = false, nil, nil
+top.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        dragging = true; dragStart = i.Position; startPos = main.Position
+    end
+end)
+UserInputService.InputChanged:Connect(function(i)
+    if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+        local d = i.Position - dragStart
+        main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+    end
+end)
+UserInputService.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end
+end)
+
+local nav = make("Frame", {
+    Position = UDim2.fromOffset(7, 48), Size = UDim2.new(0, 82, 1, -56),
+    BackgroundColor3 = colors.Panel, BorderSizePixel = 0,
+}, main)
+corner(nav, 9)
+
+local content = make("Frame", {
+    Position = UDim2.fromOffset(95, 48), Size = UDim2.new(1, -102, 1, -56),
+    BackgroundColor3 = colors.Panel, BorderSizePixel = 0,
+}, main)
+corner(content, 9)
+
+local pages = {}
+local function newPage(name)
+    local pg = make("ScrollingFrame", {
+        Name = name, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5,
+        ScrollBarImageColor3 = colors.Accent, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false,
+    }, content)
+    make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, pg)
+    pages[name] = pg
+    return pg
+end
+
+local function switchPage(name)
+    for k, pg in pairs(pages) do pg.Visible = (k == name) end
+end
+
+local function label(parent, txt, h, col, sz)
+    return make("TextLabel", {
+        Size = UDim2.new(1, -4, 0, h or 22), BackgroundTransparency = 1,
+        Text = txt, TextWrapped = true, Font = Enum.Font.Gotham, TextSize = sz or 11,
+        TextColor3 = col or colors.Text, TextXAlignment = Enum.TextXAlignment.Left,
+    }, parent)
+end
+
+local function btn(parent, txt, cb, w)
+    local b = make("TextButton", {
+        Size = UDim2.new(w or 1, w and 0 or -4, 0, 32),
+        BackgroundColor3 = Color3.fromRGB(43, 83, 137), BorderSizePixel = 0,
+        Text = txt, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Color3.new(1, 1, 1),
+    }, parent)
+    corner(b, 6)
+    b.MouseButton1Click:Connect(cb)
+    return b
+end
+
+local function inputBox(parent, ph, def)
+    local box = make("TextBox", {
+        Size = UDim2.new(1, -4, 0, 32), BackgroundColor3 = Color3.fromRGB(12, 17, 27),
+        BorderSizePixel = 0, Text = def or "", PlaceholderText = ph,
+        PlaceholderColor3 = colors.Muted, ClearTextOnFocus = false,
+        Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = colors.Text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, parent)
+    corner(box, 6)
+    make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, box)
+    return box
+end
+
+for i, name in ipairs({"Eggs", "Pets", "Inventory", "Chat", "Extra"}) do
+    local b = make("TextButton", {
+        Position = UDim2.fromOffset(5, 6 + (i - 1) * 35), Size = UDim2.new(1, -10, 0, 30),
+        BackgroundColor3 = colors.Surf, BorderSizePixel = 0, Text = name,
+        Font = Enum.Font.GothamSemibold, TextSize = 11, TextColor3 = colors.Text,
+    }, nav)
+    corner(b, 7)
+    b.MouseButton1Click:Connect(function() switchPage(name) end)
+    newPage(name)
+end
+
+local eggPage, petPage, invPage, chatPage, extraPage = pages.Eggs, pages.Pets, pages.Inventory, pages.Chat, pages.Extra
+
+local mutDropdownOpen = false
+local mutDropdownFrame, mutToggleBtn
+
+local function rebuildMutDropdown()
+    if not mutDropdownFrame then return end
+    for _, c in ipairs(mutDropdownFrame:GetChildren()) do c:Destroy() end
+    local h = math.min(180, math.max(44, #allMutations * 27 + 8))
+    mutDropdownFrame.Size = UDim2.new(1, -4, 0, h)
+    local list = make("ScrollingFrame", {
+        Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5,
+        CanvasSize = UDim2.new(0, 0, 0, #allMutations * 27), ZIndex = 20,
+    }, mutDropdownFrame)
+    make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+
+    local lookup = {}
+    for _, m in ipairs(selectedMutations) do lookup[m] = true end
+    for i, mut in ipairs(allMutations) do
+        local isSel = lookup[mut] == true
+        local b = make("TextButton", {
+            Size = UDim2.new(1, -8, 0, 24),
+            BackgroundColor3 = isSel and Color3.fromRGB(40, 95, 55) or colors.Surf,
+            BorderSizePixel = 0, Text = (isSel and "[X] " or "[ ] ") .. mut,
+            Font = Enum.Font.Code, TextSize = 10,
+            TextColor3 = isSel and colors.Green or colors.Text,
+            TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, ZIndex = 21,
+        }, list)
+        corner(b, 4)
+        make("UIPadding", { PaddingLeft = UDim.new(0, 6) }, b)
+        b.MouseButton1Click:Connect(function()
+            local found
+            for idx, v in ipairs(selectedMutations) do if v == mut then found = idx break end end
+            if found then table.remove(selectedMutations, found) else table.insert(selectedMutations, mut) end
+            rebuildMutDropdown()
+            if mutToggleBtn then
+                mutToggleBtn.Text = "SELECT MUTATIONS (" .. tostring(#selectedMutations) .. ")"
+            end
+        end)
+    end
+end
+
+local function buildCatalog(page, records, kind)
+    label(page, string.upper(kind) .. " -> VISUAL + INVENTORY", 22, colors.Accent, 12)
+    local varLbl = label(page, "Variant: Normal", 18, colors.Yellow, 10)
+    local varRow = make("Frame", { Size = UDim2.new(1, -4, 0, 28), BackgroundTransparency = 1 }, page)
+    for i, v in ipairs({"Normal", "Gold", "Rainbow"}) do
+        local vb = btn(varRow, v, function()
+            selectedVariant = v; varLbl.Text = "Variant: " .. v
+        end, 0.32)
+        vb.Position = UDim2.new((i - 1) * 0.33, 0, 0, 0); vb.TextSize = 9
+    end
+
+    mutToggleBtn = btn(page, "SELECT MUTATIONS (" .. tostring(#selectedMutations) .. ")", function()
+        mutDropdownOpen = not mutDropdownOpen
+        mutDropdownFrame.Visible = mutDropdownOpen
+        if mutDropdownOpen then rebuildMutDropdown() end
+    end)
+    mutToggleBtn.TextSize = 10
+
+    mutDropdownFrame = make("Frame", {
+        Size = UDim2.new(1, -4, 0, 150),
+        BackgroundColor3 = Color3.fromRGB(14, 18, 28),
+        BorderSizePixel = 0, Visible = false, ZIndex = 19,
+    }, page)
+    corner(mutDropdownFrame, 6)
+    make("UIStroke", { Color = colors.Accent, Thickness = 1 }, mutDropdownFrame)
+
+    local scanBtn = btn(page, "RESCAN ALL GAME MUTATIONS (" .. tostring(#allMutations) .. ")", function()
+        scanMutations()
+        scanAssetsDeep()
+        if mutDropdownOpen then rebuildMutDropdown() end
+        scanBtn.Text = "RESCAN ALL GAME MUTATIONS (" .. tostring(#allMutations) .. ")"
+        addLog("[SCAN] Mutations: " .. #allMutations .. " Eggs: " .. #eggRecords .. " Pets: " .. #petRecords)
+    end)
+    scanBtn.TextSize = 9
+
+    local search = inputBox(page, "Search " .. kind:lower() .. "...", "")
+    local selLbl = label(page, "Selected: none", 20, colors.Yellow, 10)
+
+    local rowBtn = make("Frame", { Size = UDim2.new(1, -4, 0, 32), BackgroundTransparency = 1 }, page)
+    local spawnB = btn(rowBtn, "SPAWN VISUAL + INVENTORY", function()
+        if kind == "Eggs" and selectedEgg then spawnVisualAndInject(selectedEgg, true) end
+        if kind == "Pets" and selectedPet then spawnVisualAndInject(selectedPet, false) end
+    end, 0.64)
+    spawnB.Position = UDim2.new(0, 0, 0, 0); spawnB.BackgroundColor3 = colors.Green
+
+    local clearB = btn(rowBtn, "CLEAR", function()
+        unequipCurrent(); spawnedFolder:ClearAllChildren(); table.clear(spawnedRecords)
+        table.clear(BackpackRef.injectedInv); table.clear(BackpackRef.injectedEggs)
+        if refreshInvView then refreshInvView() end
+    end, 0.33)
+    clearB.Position = UDim2.new(0.67, 0, 0, 0)
+
+    local list = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, page)
+    make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+    local rows = {}
+
+    local function render()
+        for _, r in ipairs(rows) do r:Destroy() end
+        table.clear(rows)
+        local q = search.Text:lower()
+        local shown = 0
+        for _, rec in ipairs(records) do
+            if q == "" or rec.Name:lower():find(q, 1, true) or rec.Rarity:lower():find(q, 1, true) then
+                shown += 1
+                local row = make("TextButton", {
+                    Size = UDim2.new(1, -2, 0, 48), BackgroundColor3 = colors.Surf,
+                    BorderSizePixel = 0, Text = "", LayoutOrder = shown,
+                }, list)
+                corner(row, 6)
+                make("ImageLabel", {
+                    Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(38, 38),
+                    BackgroundColor3 = Color3.fromRGB(14, 18, 27), BorderSizePixel = 0, Image = rec.Image or "",
+                }, row)
+                make("TextLabel", {
+                    Position = UDim2.fromOffset(50, 5), Size = UDim2.new(1, -56, 0, 18),
+                    BackgroundTransparency = 1, Text = rec.Name, Font = Enum.Font.GothamBold,
+                    TextSize = 11, TextColor3 = colors.Text, TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                }, row)
+                make("TextLabel", {
+                    Position = UDim2.fromOffset(50, 23), Size = UDim2.new(1, -56, 0, 16),
+                    BackgroundTransparency = 1, Text = rec.Rarity .. " • " .. rec.Id,
+                    Font = Enum.Font.Code, TextSize = 9, TextColor3 = colors.Muted,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                }, row)
+                row.MouseButton1Click:Connect(function()
+                    if kind == "Eggs" then selectedEgg = rec else selectedPet = rec end
+                    selLbl.Text = "Selected: " .. rec.Name .. " [" .. rec.Rarity .. "]"
+                    for _, o in ipairs(rows) do o.BackgroundColor3 = colors.Surf end
+                    row.BackgroundColor3 = colors.Hover
+                end)
+                table.insert(rows, row)
+            end
+        end
+        if shown == 0 then table.insert(rows, label(list, "No matches.", 22, colors.Muted, 10)) end
+    end
+    search:GetPropertyChangedSignal("Text"):Connect(render)
+    render()
+end
+
+buildCatalog(eggPage, eggRecords, "Eggs")
+buildCatalog(petPage, petRecords, "Pets")
+
+label(invPage, "SPAWNED ITEMS (EQUIPABLE)", 22, colors.Accent, 12)
+btn(invPage, "REFRESH BACKPACK", rehydrateOnSpawn)
+local invList = make("Frame", { Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, invPage)
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, invList)
+
+refreshInvView = function()
+    for _, c in ipairs(invList:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
+    if #spawnedRecords == 0 then label(invList, "Nothing spawned yet.", 20, colors.Muted, 10) return end
+    for i, rec in ipairs(spawnedRecords) do
+        local row = make("Frame", {
+            Size = UDim2.new(1, -2, 0, 46),
+            BackgroundColor3 = (equippedRecord == rec) and Color3.fromRGB(30, 70, 45) or colors.Surf,
+            BorderSizePixel = 0, LayoutOrder = i,
+        }, invList)
+        corner(row, 6)
+        make("ImageLabel", {
+            Position = UDim2.fromOffset(4, 5), Size = UDim2.fromOffset(34, 34),
+            BackgroundColor3 = Color3.fromRGB(12, 16, 24), BorderSizePixel = 0, Image = rec.Image or "",
+        }, row)
+        make("TextLabel", {
+            Position = UDim2.fromOffset(44, 3), Size = UDim2.new(1, -104, 0, 18),
+            BackgroundTransparency = 1, Text = rec.Name .. " [" .. tostring(rec.Rarity) .. "] " .. rec.Variant,
+            Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = colors.Text,
+            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+        }, row)
+        make("TextLabel", {
+            Position = UDim2.fromOffset(44, 22), Size = UDim2.new(1, -104, 0, 15),
+            BackgroundTransparency = 1, Text = "Mutations: " .. rec.Mutations,
+            Font = Enum.Font.Code, TextSize = 9, TextColor3 = colors.Green,
+            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+        }, row)
+        local eqBtn = make("TextButton", {
+            Size = UDim2.fromOffset(56, 28), Position = UDim2.new(1, -60, 0.5, -14),
+            BackgroundColor3 = (equippedRecord == rec) and colors.Red or colors.Green,
+            BorderSizePixel = 0, Text = (equippedRecord == rec) and "UNEQUIP" or "EQUIP",
+            Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Color3.new(1, 1, 1),
+        }, row)
+        corner(eqBtn, 5)
+        eqBtn.MouseButton1Click:Connect(function()
+            if equippedRecord == rec then unequipCurrent() else equipRecord(rec) end
+        end)
+    end
+end
+
+label(extraPage, "OWNER TAG & BEN AVATAR CLONE", 22, colors.Accent, 12)
+local cloneBenBtn
+cloneBenBtn = btn(extraPage, "CLONE BEN AVATAR: OFF", function()
+    benCloneEnabled = not benCloneEnabled
+    cloneBenBtn.Text = "CLONE BEN AVATAR: " .. (benCloneEnabled and "ON" or "OFF")
+    cloneBenBtn.BackgroundColor3 = benCloneEnabled and colors.Green or Color3.fromRGB(43, 83, 137)
+    addLog("[BEN CLONE] " .. (benCloneEnabled and "ON" or "OFF"))
+    applyBenAvatar()
+end)
+
+local ownerTagBtn
+ownerTagBtn = btn(extraPage, "OWNER TAG: OFF", function()
+    ownerTagEnabled = not ownerTagEnabled
+    ownerTagBtn.Text = "OWNER TAG: " .. (ownerTagEnabled and "ON" or "OFF")
+    ownerTagBtn.BackgroundColor3 = ownerTagEnabled and colors.Green or Color3.fromRGB(43, 83, 137)
+    addLog("[OWNER TAG] " .. (ownerTagEnabled and "ON" or "OFF"))
+    updateOwnerTag()
+end)
+
+label(chatPage, "BEN CHAT PANEL " .. GLYPH, 22, colors.Accent, 12)
+local prof = make("Frame", { Size = UDim2.new(1, -4, 0, 44), BackgroundColor3 = colors.Surf, BorderSizePixel = 0 }, chatPage)
+corner(prof, 7)
+local bAvatar = make("ImageLabel", { Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = Color3.fromRGB(30, 36, 52), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Fit }, prof)
+corner(bAvatar, 17)
+task.spawn(function()
+    local ok, thumb = pcall(function() return Players:GetUserThumbnailAsync(BEN_ID, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48) end)
+    if ok and type(thumb) == "string" then bAvatar.Image = thumb end
+end)
+make("TextLabel", { Position = UDim2.fromOffset(44, 5), Size = UDim2.new(1, -50, 0, 18), BackgroundTransparency = 1, RichText = true, Text = string.format('<font color="%s"><b>%s</b></font>', C_BLUE, BEN_NAME), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = colors.Text, TextXAlignment = Enum.TextXAlignment.Left }, prof)
+make("TextLabel", { Position = UDim2.fromOffset(44, 23), Size = UDim2.new(1, -50, 0, 14), BackgroundTransparency = 1, Text = "UserId: " .. tostring(BEN_ID), Font = Enum.Font.Code, TextSize = 9, TextColor3 = colors.Muted, TextXAlignment = Enum.TextXAlignment.Left }, prof)
+
+local targetBox = inputBox(chatPage, "Target username (e.g. Conhim677)", "Conhim677")
+local msgBox = inputBox(chatPage, "Message", "sent an INVITE to Conhim677")
+
+label(chatPage, "ANNOUNCEMENT PREVIEW SCOPE", 18, colors.Muted, 9)
+local scopeRow = make("Frame", { Size = UDim2.new(1, -4, 0, 30), BackgroundTransparency = 1 }, chatPage)
+local serverScopeBtn
+local globalScopeBtn
+
+serverScopeBtn = btn(scopeRow, "SERVER PREVIEW", function()
+    announcementScope = "Server"
+    serverScopeBtn.BackgroundColor3 = colors.Green
+    globalScopeBtn.BackgroundColor3 = Color3.fromRGB(43, 83, 137)
+    addLog("[SCOPE] Server-style local preview selected.")
+end, 0.49)
+serverScopeBtn.Position = UDim2.new(0, 0, 0, 0)
+serverScopeBtn.BackgroundColor3 = colors.Green
+
+globalScopeBtn = btn(scopeRow, "GLOBAL PREVIEW", function()
+    announcementScope = "Global"
+    globalScopeBtn.BackgroundColor3 = colors.Green
+    serverScopeBtn.BackgroundColor3 = Color3.fromRGB(43, 83, 137)
+    addLog("[SCOPE] Global-style local preview selected.")
+end, 0.49)
+globalScopeBtn.Position = UDim2.new(0.51, 0, 0, 0)
+
+label(chatPage, "Both options display only on this client; they do not broadcast to a server or all servers.", 30, colors.Yellow, 9)
+
+local chatBtns = make("Frame", { Size = UDim2.new(1, -4, 0, 32), BackgroundTransparency = 1 }, chatPage)
+local invB = btn(chatBtns, "SEND INVITE", function() announceInvite(targetBox.Text) end, 0.49)
+invB.Position = UDim2.new(0, 0, 0, 0)
+local admB = btn(chatBtns, "GIVE ADMIN", function() announceAdmin(targetBox.Text) end, 0.49)
+admB.Position = UDim2.new(0.51, 0, 0, 0)
+btn(chatPage, "SEND CUSTOM AS BEN", function() announceCustom(msgBox.Text) end)
+
+chatLogLbl = make("TextLabel", { Size = UDim2.new(1, -4, 0, 170), BackgroundColor3 = Color3.fromRGB(8, 11, 18), BorderSizePixel = 0, Text = "", TextColor3 = colors.Green, Font = Enum.Font.Code, TextSize = 10, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, chatPage)
+corner(chatLogLbl, 6)
+make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6) }, chatLogLbl)
+
+local consoleToggle = make("TextButton", {
+    Name = "ConsoleToggle", Position = UDim2.new(1, -126, 0, 12), Size = UDim2.fromOffset(116, 30),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0), BorderSizePixel = 0, Text = "OPEN CONSOLE",
+    Font = Enum.Font.Code, TextSize = 11, TextColor3 = colors.Green, ZIndex = 100,
+}, gui)
+corner(consoleToggle, 6)
+
+local consoleWindow = make("Frame", {
+    Size = UDim2.fromOffset(560, 420), Position = UDim2.new(0.5, -280, 0.5, -210),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.03,
+    BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 90,
+}, gui)
+corner(consoleWindow, 4)
+
+local consoleHeader = make("Frame", { Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = Color3.fromRGB(10, 10, 10), BorderSizePixel = 0, Active = true, ZIndex = 91 }, consoleWindow)
+make("TextLabel", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -40, 1, 0), BackgroundTransparency = 1, Text = "Developer Console (Local Visual)", Font = Enum.Font.Code, TextSize = 11, TextColor3 = Color3.fromRGB(200, 200, 200), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 92 }, consoleHeader)
+local cClose = make("TextButton", { Position = UDim2.new(1, -26, 0, 3), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = colors.Red, BorderSizePixel = 0, Text = "×", Font = Enum.Font.Code, TextSize = 14, TextColor3 = Color3.new(1, 1, 1), ZIndex = 92 }, consoleHeader)
+cClose.MouseButton1Click:Connect(function() consoleWindow.Visible = false; consoleToggle.Text = "OPEN CONSOLE" end)
+
+local cDrag, cDragStart, cStartPos = false, nil, nil
+consoleHeader.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then cDrag = true; cDragStart = i.Position; cStartPos = consoleWindow.Position end
+end)
+UserInputService.InputChanged:Connect(function(i)
+    if cDrag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+        local d = i.Position - cDragStart
+        consoleWindow.Position = UDim2.new(cStartPos.X.Scale, cStartPos.X.Offset + d.X, cStartPos.Y.Scale, cStartPos.Y.Offset + d.Y)
+    end
+end)
+UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then cDrag = false end end)
+consoleToggle.MouseButton1Click:Connect(function() consoleWindow.Visible = not consoleWindow.Visible; consoleToggle.Text = consoleWindow.Visible and "HIDE CONSOLE" or "OPEN CONSOLE" end)
+
+consoleLogLbl = make("TextLabel", { Position = UDim2.fromOffset(6, 30), Size = UDim2.new(1, -12, 0, 200), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(180, 240, 180), Font = Enum.Font.Code, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 92 }, consoleWindow)
+
+local inBg = make("Frame", { Position = UDim2.new(0, 6, 1, -30), Size = UDim2.new(1, -12, 0, 24), BackgroundColor3 = Color3.fromRGB(15, 15, 15), BorderSizePixel = 0, ZIndex = 92 }, consoleWindow)
+corner(inBg, 3)
+local consoleInput = make("TextBox", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "/givepet name or /giveegg name", PlaceholderColor3 = Color3.fromRGB(90, 90, 90), ClearTextOnFocus = false, Font = Enum.Font.Code, TextSize = 12, TextColor3 = colors.Green, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 93 }, inBg)
+
+local function findRec(records, q)
+    q = tostring(q or ""):lower():gsub("^%s*(.-)%s*$", "%1")
+    if q == "" then return nil end
+    for _, r in ipairs(records) do if r.Name:lower() == q or r.Id:lower() == q then return r end end
+    for _, r in ipairs(records) do if r.Name:lower():find(q, 1, true) or r.Id:lower():find(q, 1, true) then return r end end
+    return nil
+end
+
+local function cleanUser(v) return tostring(v or ""):gsub("^%s*(.-)%s*$", "%1"):gsub("^@", "") end
+
+local function runCmd(raw)
+    local cmd = tostring(raw or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local low = cmd:lower()
+    if low == "" then return end
+    addLog("> " .. cmd)
+    if low == "/help" or low == "help" then
+        addLog("Commands: /giveadmin @user | /grantprivateserver @user | /invite @user | /givepet name | /giveegg name | /announcement text")
+    elseif low:match("^/?giveadmin%s*") then announceAdmin(cleanUser(cmd:gsub("^/?giveadmin%s*", "")))
+    elseif low:match("^/?grantprivateserver%s*") or low:match("^/?private%s*") then announcePrivate(cleanUser(cmd:gsub("^/?grantprivateserver%s*", ""):gsub("^/?private%s*", "")))
+    elseif low:match("^/?invite%s*") then announceInvite(cleanUser(cmd:gsub("^/?invite%s*", "")))
+    elseif low:match("^/?giveegg%s*") or low:match("^/?spawnrareegg%s*") then
+        local rec = findRec(eggRecords, cmd:gsub("^/?%S+%s*", "")) or selectedEgg or eggRecords[1]
+        if rec then spawnVisualAndInject(rec, true) end
+    elseif low:match("^/?givepet%s*") then
+        local rec = findRec(petRecords, cmd:gsub("^/?%S+%s*", "")) or selectedPet or petRecords[1]
+        if rec then spawnVisualAndInject(rec, false) end
+    elseif low:match("^/?announce%s*") or low:match("^/?announcement%s*") then
+        announceCustom(cmd:gsub("^/?announce%s*", ""):gsub("^/?announcement%s*", ""))
+    else
+        addLog("[UNKNOWN CMD] " .. cmd)
+    end
+end
+
+consoleInput.FocusLost:Connect(function(enter)
+    if enter then runCmd(consoleInput.Text); consoleInput.Text = "" end
+end)
+
+locateBackpack()
+installSaveProxy()
+addLog("Loaded. Mutations: " .. #allMutations .. " | Eggs: " .. #eggRecords .. " | Pets: " .. #petRecords)
+switchPage("Eggs")
+refreshLogs()
+refreshInvView()
